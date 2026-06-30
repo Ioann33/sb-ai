@@ -1,0 +1,38 @@
+{
+    "name": "second-brain/ai",
+    "description": "AI provider abstraction",
+    "type": "library",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Ioann",
+            "email": "ivan.karmalyk2017@gmail.com"
+        }
+    ],
+    "require": {
+        "php": "^8.2",
+        "second-brain/core": "@dev",
+        "illuminate/support": "^12.0",
+        "illuminate/http": "^12.0",
+        "illuminate/console": "^12.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "SecondBrain\\AI\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "SecondBrain\\AI\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "SecondBrain\\AI\\AIServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}
