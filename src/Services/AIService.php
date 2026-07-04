@@ -2,16 +2,16 @@
 
 namespace SecondBrain\AI\Services;
 
-use SecondBrain\AI\Contracts\AIProviderInterface;
+use SecondBrain\AI\Contracts\AIClientInterface;
 
 class AIService
 {
     public function __construct(
-        private readonly AIProviderInterface $provider,
+        private readonly AIClientInterface $client,
     ) {}
 
     public function chat(array $messages, ?string $systemPrompt = null): string
     {
-        return $this->provider->chat($messages, $systemPrompt);
+        return $this->client->chat($messages, $systemPrompt);
     }
 }

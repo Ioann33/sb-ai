@@ -1,9 +1,9 @@
 <?php
 
 return [
-    'default' => env('AI_PROVIDER', 'openai'),
+    'default' => env('AI_CLIENT', 'openai'),
 
-    'providers' => [
+    'clients' => [
         'openai' => [
             'api_key' => env('OPENAI_API_KEY'),
             'model' => env('OPENAI_MODEL', 'gpt-4o-mini'),

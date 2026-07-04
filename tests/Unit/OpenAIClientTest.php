@@ -3,11 +3,11 @@
 namespace SecondBrain\AI\Tests\Unit;
 
 use Illuminate\Support\Facades\Http;
-use SecondBrain\AI\Providers\OpenAIProvider;
+use SecondBrain\AI\Clients\OpenAIClient;
 use SecondBrain\Core\DTOs\MessageDTO;
 use Tests\TestCase;
 
-class OpenAIProviderTest extends TestCase
+class OpenAIClientTest extends TestCase
 {
     public function test_chat_uses_completions_endpoint_when_web_search_disabled(): void
     {
@@ -19,14 +19,14 @@ class OpenAIProviderTest extends TestCase
             ]),
         ]);
 
-        $provider = new OpenAIProvider(
+        $client = new OpenAIClient(
             apiKey: 'test-key',
             model: 'gpt-4o-mini',
             baseUrl: 'https://api.openai.com/v1',
             webSearch: false,
         );
 
-        $reply = $provider->chat([new MessageDTO('user', 'Hi')], 'You are helpful.');
+        $reply = $client->chat([new MessageDTO('user', 'Hi')], 'You are helpful.');
 
         $this->assertSame('Hello from completions', $reply);
 
@@ -44,14 +44,14 @@ class OpenAIProviderTest extends TestCase
             ]),
         ]);
 
-        $provider = new OpenAIProvider(
+        $client = new OpenAIClient(
             apiKey: 'test-key',
             model: 'gpt-5.5',
             baseUrl: 'https://api.openai.com/v1',
             webSearch: true,
         );
 
-        $reply = $provider->chat([new MessageDTO('user', 'Latest AI news?')], 'You are helpful.');
+        $reply = $client->chat([new MessageDTO('user', 'Latest AI news?')], 'You are helpful.');
 
         $this->assertSame('Hello from web search', $reply);
 
@@ -80,14 +80,14 @@ class OpenAIProviderTest extends TestCase
             ]),
         ]);
 
-        $provider = new OpenAIProvider(
+        $client = new OpenAIClient(
             apiKey: 'test-key',
             model: 'gpt-5.5',
             baseUrl: 'https://api.openai.com/v1',
             webSearch: true,
         );
 
-        $reply = $provider->chat([new MessageDTO('user', 'Hi')]);
+        $reply = $client->chat([new MessageDTO('user', 'Hi')]);
 
         $this->assertSame('Parsed from output array', $reply);
     }

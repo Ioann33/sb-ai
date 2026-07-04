@@ -3,7 +3,7 @@
 namespace SecondBrain\AI\Tests\Feature;
 
 use Illuminate\Support\Facades\Http;
-use SecondBrain\AI\Contracts\AIProviderInterface;
+use SecondBrain\AI\Contracts\AIClientInterface;
 use SecondBrain\AI\Services\AIService;
 use Tests\TestCase;
 
@@ -13,9 +13,9 @@ class AITestCommandTest extends TestCase
     {
         parent::setUp();
 
-        config()->set('ai.providers.openai.api_key');
-        config()->set('ai.providers.openai.web_search', false);
-        $this->app->forgetInstance(AIProviderInterface::class);
+        config()->set('ai.clients.openai.api_key');
+        config()->set('ai.clients.openai.web_search', false);
+        $this->app->forgetInstance(AIClientInterface::class);
         $this->app->forgetInstance(AIService::class);
     }
 
@@ -32,7 +32,7 @@ class AITestCommandTest extends TestCase
 
     public function test_command_fails_when_api_key_missing(): void
     {
-        config()->set('ai.providers.openai.api_key');
+        config()->set('ai.clients.openai.api_key');
 
         Http::fake();
 
@@ -48,7 +48,7 @@ class AITestCommandTest extends TestCase
 
     public function test_command_calls_openai_and_prints_reply(): void
     {
-        config()->set('ai.providers.openai.api_key', 'test-key');
+        config()->set('ai.clients.openai.api_key', 'test-key');
 
         Http::fake([
             'api.openai.com/*' => Http::response([

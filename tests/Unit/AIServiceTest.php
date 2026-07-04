@@ -2,16 +2,16 @@
 
 namespace SecondBrain\AI\Tests\Unit;
 
-use SecondBrain\AI\Contracts\AIProviderInterface;
+use SecondBrain\AI\Contracts\AIClientInterface;
 use SecondBrain\AI\Services\AIService;
 use SecondBrain\Core\DTOs\MessageDTO;
 use Tests\TestCase;
 
 class AIServiceTest extends TestCase
 {
-    public function test_delegates_to_provider(): void
+    public function test_delegates_to_client(): void
     {
-        $provider = new class implements AIProviderInterface
+        $client = new class implements AIClientInterface
         {
             public function chat(array $messages, ?string $systemPrompt = null): string
             {
@@ -19,16 +19,16 @@ class AIServiceTest extends TestCase
             }
         };
 
-        $service = new AIService($provider);
+        $service = new AIService($client);
 
         $reply = $service->chat([new MessageDTO('user', 'Hello')]);
 
         $this->assertSame('mocked reply', $reply);
     }
 
-    public function test_provider_is_resolvable_from_container(): void
+    public function test_client_is_resolvable_from_container(): void
     {
-        $this->assertInstanceOf(AIProviderInterface::class, app(AIProviderInterface::class));
+        $this->assertInstanceOf(AIClientInterface::class, app(AIClientInterface::class));
         $this->assertInstanceOf(AIService::class, app(AIService::class));
     }
 }

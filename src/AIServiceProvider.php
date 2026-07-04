@@ -3,9 +3,10 @@
 namespace SecondBrain\AI;
 
 use Illuminate\Support\ServiceProvider;
+use InvalidArgumentException;
+use SecondBrain\AI\Clients\OpenAIClient;
 use SecondBrain\AI\Console\AITestCommand;
-use SecondBrain\AI\Contracts\AIProviderInterface;
-use SecondBrain\AI\Providers\OpenAIProvider;
+use SecondBrain\AI\Contracts\AIClientInterface;
 use SecondBrain\AI\Services\AIService;
 
 class AIServiceProvider extends ServiceProvider
@@ -14,18 +15,18 @@ class AIServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(__DIR__.'/../config/ai.php', 'ai');
 
-        $this->app->singleton(AIProviderInterface::class, function (): AIProviderInterface {
-            $provider = config('ai.default', 'openai');
-            $config = config("ai.providers.{$provider}", []);
+        $this->app->singleton(AIClientInterface::class, function (): AIClientInterface {
+            $client = (string) config('ai.default', 'openai');
+            $config = config("ai.clients.{$client}", []);
 
-            return match ($provider) {
-                'openai' => new OpenAIProvider(
+            return match ($client) {
+                'openai' => new OpenAIClient(
                     apiKey: (string) ($config['api_key'] ?? ''),
                     model: (string) ($config['model'] ?? 'gpt-4o-mini'),
                     baseUrl: (string) ($config['base_url'] ?? 'https://api.openai.com/v1'),
                     webSearch: (bool) ($config['web_search'] ?? false),
                 ),
-                default => throw new \InvalidArgumentException("Unknown AI provider: {$provider}"),
+                default => throw new InvalidArgumentException("Unsupported AI client: {$client}"),
             };
         });
 

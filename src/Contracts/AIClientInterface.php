@@ -2,7 +2,7 @@
 
 namespace SecondBrain\AI\Contracts;
 
-interface AIProviderInterface
+interface AIClientInterface
 {
     public function chat(array $messages, ?string $systemPrompt = null): string;
 }

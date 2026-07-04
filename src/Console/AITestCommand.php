@@ -18,13 +18,13 @@ class AITestCommand extends Command
     {
         if ($this->option('ping')) {
             $this->info('AIService is registered and ready.');
-            $this->line('Provider: '.config('ai.default', 'openai'));
-            $this->line('Model: '.config('ai.providers.openai.model', 'gpt-4o-mini'));
+            $this->line('Client: '.config('ai.default', 'openai'));
+            $this->line('Model: '.config('ai.clients.openai.model', 'gpt-4o-mini'));
 
             return self::SUCCESS;
         }
 
-        $apiKey = config('ai.providers.openai.api_key');
+        $apiKey = config('ai.clients.openai.api_key');
 
         if (empty($apiKey)) {
             $this->error('OPENAI_API_KEY is not set in .env');

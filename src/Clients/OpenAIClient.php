@@ -1,13 +1,12 @@
 <?php
 
-namespace SecondBrain\AI\Providers;
+namespace SecondBrain\AI\Clients;
 
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
-use SecondBrain\AI\Contracts\AIProviderInterface;
-use SecondBrain\Core\DTOs\MessageDTO;
+use SecondBrain\AI\Contracts\AIClientInterface;
 
-class OpenAIProvider implements AIProviderInterface
+class OpenAIClient implements AIClientInterface
 {
     public function __construct(
         private readonly string $apiKey,
