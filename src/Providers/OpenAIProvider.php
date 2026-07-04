@@ -13,31 +13,54 @@ class OpenAIProvider implements AIProviderInterface
         private readonly string $apiKey,
         private readonly string $model,
         private readonly string $baseUrl,
+        private readonly bool $webSearch = false,
     ) {}
 
     public function chat(array $messages, ?string $systemPrompt = null): string
     {
-        $response = Http::withToken($this->apiKey)
-            ->timeout(60)
-            ->post("{$this->baseUrl}/chat/completions", [
-                'model' => $this->model,
-                'messages' => $this->formatMessages($messages, $systemPrompt),
-            ]);
-
-        if (! $response->successful()) {
-            throw new RuntimeException('OpenAI request failed: '.$response->body());
+        if ($this->webSearch) {
+            return $this->chatWithWebSearch($messages, $systemPrompt);
         }
 
-        return (string) data_get($response->json(), 'choices.0.message.content', '');
+        $data = $this->post('chat/completions', [
+            'model' => $this->model,
+            'messages' => $this->formatMessages($messages, $systemPrompt),
+        ], 60);
+
+        return (string) data_get($data, 'choices.0.message.content', '');
+    }
+
+    private function chatWithWebSearch(array $messages, ?string $systemPrompt): string
+    {
+        $payload = [
+            'model' => $this->model,
+            'input' => $this->formatMessageItems($messages),
+            'tools' => [
+                ['type' => 'web_search'],
+            ],
+        ];
+
+        if ($systemPrompt !== null) {
+            $payload['instructions'] = $systemPrompt;
+        }
+
+        return $this->extractResponseText($this->post('responses', $payload, 120));
     }
 
     private function formatMessages(array $messages, ?string $systemPrompt): array
     {
-        $formatted = [];
+        $formatted = $this->formatMessageItems($messages);
 
         if ($systemPrompt !== null) {
-            $formatted[] = ['role' => 'system', 'content' => $systemPrompt];
+            array_unshift($formatted, ['role' => 'system', 'content' => $systemPrompt]);
         }
+
+        return $formatted;
+    }
+
+    private function formatMessageItems(array $messages): array
+    {
+        $formatted = [];
 
         foreach ($messages as $message) {
             $formatted[] = [
@@ -47,5 +70,40 @@ class OpenAIProvider implements AIProviderInterface
         }
 
         return $formatted;
+    }
+
+    private function post(string $path, array $payload, int $timeout): array
+    {
+        $response = Http::withToken($this->apiKey)
+            ->timeout($timeout)
+            ->post("{$this->baseUrl}/{$path}", $payload);
+
+        if (! $response->successful()) {
+            throw new RuntimeException('OpenAI request failed: '.$response->body());
+        }
+
+        return $response->json() ?? [];
+    }
+
+    private function extractResponseText(?array $data): string
+    {
+        $outputText = data_get($data, 'output_text');
+        if (! empty($outputText)) {
+            return (string) $outputText;
+        }
+
+        foreach (data_get($data, 'output', []) as $item) {
+            if (data_get($item, 'type') !== 'message') {
+                continue;
+            }
+
+            foreach (data_get($item, 'content', []) as $content) {
+                if (data_get($content, 'type') === 'output_text') {
+                    return (string) data_get($content, 'text', '');
+                }
+            }
+        }
+
+        return '';
     }
 }

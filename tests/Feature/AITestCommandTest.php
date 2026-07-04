@@ -3,6 +3,7 @@
 namespace SecondBrain\AI\Tests\Feature;
 
 use Illuminate\Support\Facades\Http;
+use SecondBrain\AI\Contracts\AIProviderInterface;
 use SecondBrain\AI\Services\AIService;
 use Tests\TestCase;
 
@@ -13,6 +14,9 @@ class AITestCommandTest extends TestCase
         parent::setUp();
 
         config()->set('ai.providers.openai.api_key');
+        config()->set('ai.providers.openai.web_search', false);
+        $this->app->forgetInstance(AIProviderInterface::class);
+        $this->app->forgetInstance(AIService::class);
     }
 
     public function test_ping_option_checks_wiring_without_api_call(): void

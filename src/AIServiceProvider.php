@@ -23,6 +23,7 @@ class AIServiceProvider extends ServiceProvider
                     apiKey: (string) ($config['api_key'] ?? ''),
                     model: (string) ($config['model'] ?? 'gpt-4o-mini'),
                     baseUrl: (string) ($config['base_url'] ?? 'https://api.openai.com/v1'),
+                    webSearch: (bool) ($config['web_search'] ?? false),
                 ),
                 default => throw new \InvalidArgumentException("Unknown AI provider: {$provider}"),
             };
