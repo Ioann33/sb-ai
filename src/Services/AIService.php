@@ -10,8 +10,8 @@ class AIService
         private readonly AIClientInterface $client,
     ) {}
 
-    public function chat(array $messages, ?string $systemPrompt = null): string
+    public function chat(array $messages, ?string $systemPrompt = null, ?array $responseFormat = null): string
     {
-        return $this->client->chat($messages, $systemPrompt);
+        return $this->client->chat($messages, $systemPrompt, $responseFormat);
     }
 }

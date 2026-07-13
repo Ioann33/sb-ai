@@ -8,6 +8,7 @@ interface AIClientInterface
 {
     /**
      * @param  list<MessageDTO>  $messages
+     * @param  array<string, mixed>|null  $responseFormat
      */
-    public function chat(array $messages, ?string $systemPrompt = null): string;
+    public function chat(array $messages, ?string $systemPrompt = null, ?array $responseFormat = null): string;
 }

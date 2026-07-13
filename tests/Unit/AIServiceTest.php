@@ -13,7 +13,7 @@ class AIServiceTest extends TestCase
     {
         $client = new class implements AIClientInterface
         {
-            public function chat(array $messages, ?string $systemPrompt = null): string
+            public function chat(array $messages, ?string $systemPrompt = null, ?array $responseFormat = null): string
             {
                 return 'mocked reply';
             }

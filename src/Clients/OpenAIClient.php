@@ -15,16 +15,22 @@ class OpenAIClient implements AIClientInterface
         private readonly bool $webSearch = false,
     ) {}
 
-    public function chat(array $messages, ?string $systemPrompt = null): string
+    public function chat(array $messages, ?string $systemPrompt = null, ?array $responseFormat = null): string
     {
         if ($this->webSearch) {
             return $this->chatWithWebSearch($messages, $systemPrompt);
         }
 
-        $data = $this->post('chat/completions', [
+        $payload = [
             'model' => $this->model,
             'messages' => $this->formatMessages($messages, $systemPrompt),
-        ], 60);
+        ];
+
+        if ($responseFormat !== null) {
+            $payload['response_format'] = $responseFormat;
+        }
+
+        $data = $this->post('chat/completions', $payload, 60);
 
         return (string) data_get($data, 'choices.0.message.content', '');
     }

@@ -65,6 +65,37 @@ class OpenAIClientTest extends TestCase
         });
     }
 
+    public function test_chat_sends_response_format_when_provided(): void
+    {
+        Http::fake([
+            'api.openai.com/*' => Http::response([
+                'choices' => [
+                    ['message' => ['content' => '{"confidence":80}']],
+                ],
+            ]),
+        ]);
+
+        $client = new OpenAIClient(
+            apiKey: 'test-key',
+            model: 'gpt-4o-mini',
+            baseUrl: 'https://api.openai.com/v1',
+            webSearch: false,
+        );
+
+        $reply = $client->chat(
+            [new MessageDTO('user', 'Analyze')],
+            'Return JSON.',
+            ['type' => 'json_object'],
+        );
+
+        $this->assertSame('{"confidence":80}', $reply);
+
+        Http::assertSent(function ($request) {
+            return $request->url() === 'https://api.openai.com/v1/chat/completions'
+                && $request->data()['response_format'] === ['type' => 'json_object'];
+        });
+    }
+
     public function test_web_search_extracts_text_from_output_array_when_output_text_missing(): void
     {
         Http::fake([
