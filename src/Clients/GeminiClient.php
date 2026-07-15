@@ -1,0 +1,84 @@
+<?php
+
+namespace SecondBrain\AI\Clients;
+
+use Illuminate\Support\Facades\Http;
+use RuntimeException;
+use SecondBrain\AI\Contracts\AIClientInterface;
+
+class GeminiClient implements AIClientInterface
+{
+    public function __construct(
+        private readonly string $apiKey,
+        private readonly string $model,
+        private readonly string $baseUrl,
+        private readonly bool $webSearch = false,
+    ) {}
+
+    public function chat(array $messages, ?string $systemPrompt = null, ?array $responseFormat = null): string
+    {
+        $payload = [
+            'contents' => $this->formatMessages($messages),
+        ];
+
+        if ($systemPrompt !== null) {
+            $payload['systemInstruction'] = [
+                'parts' => [
+                    ['text' => $systemPrompt],
+                ],
+            ];
+        }
+
+        if ($this->webSearch) {
+            $payload['tools'] = [
+                ['google_search' => (object) []],
+            ];
+        }
+
+        if ($responseFormat !== null) {
+            $payload['generationConfig'] = [
+                'responseMimeType' => 'application/json',
+            ];
+        }
+
+        $data = $this->post("models/{$this->model}:generateContent", $payload, 60);
+
+        return (string) data_get($data, 'candidates.0.content.parts.0.text', '');
+    }
+
+    private function formatMessages(array $messages): array
+    {
+        $formatted = [];
+
+        foreach ($messages as $message) {
+            $role = $message->role;
+            if ($role === 'assistant') {
+                $role = 'model';
+            }
+
+            $formatted[] = [
+                'role' => $role,
+                'parts' => [
+                    ['text' => $message->content],
+                ],
+            ];
+        }
+
+        return $formatted;
+    }
+
+    private function post(string $path, array $payload, int $timeout): array
+    {
+        $response = Http::withHeaders([
+            'x-goog-api-key' => $this->apiKey,
+        ])
+            ->timeout($timeout)
+            ->post("{$this->baseUrl}/{$path}", $payload);
+
+        if (! $response->successful()) {
+            throw new RuntimeException('Gemini request failed: '.$response->body());
+        }
+
+        return $response->json() ?? [];
+    }
+}

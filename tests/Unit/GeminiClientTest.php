@@ -1,0 +1,136 @@
+<?php
+
+namespace SecondBrain\AI\Tests\Unit;
+
+use Illuminate\Support\Facades\Http;
+use SecondBrain\AI\Clients\GeminiClient;
+use SecondBrain\Core\DTOs\MessageDTO;
+use Tests\TestCase;
+
+class GeminiClientTest extends TestCase
+{
+    public function test_chat_generates_content_correctly(): void
+    {
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::response([
+                'candidates' => [
+                    [
+                        'content' => [
+                            'parts' => [
+                                ['text' => 'Hello from Gemini'],
+                            ],
+                            'role' => 'model',
+                        ],
+                        'finishReason' => 'STOP',
+                        'index' => 0,
+                    ],
+                ],
+            ]),
+        ]);
+
+        $client = new GeminiClient(
+            apiKey: 'test-key',
+            model: 'gemini-1.5-flash',
+            baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+            webSearch: false,
+        );
+
+        $reply = $client->chat([new MessageDTO('user', 'Hi')], 'You are a helpful assistant.');
+
+        $this->assertSame('Hello from Gemini', $reply);
+
+        Http::assertSent(function ($request) {
+            $data = $request->data();
+
+            return $request->url() === 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent'
+                && $request->header('x-goog-api-key')[0] === 'test-key'
+                && $data['contents'] === [
+                    [
+                        'role' => 'user',
+                        'parts' => [['text' => 'Hi']],
+                    ],
+                ]
+                && $data['systemInstruction'] === [
+                    'parts' => [['text' => 'You are a helpful assistant.']],
+                ]
+                && ! isset($data['tools']);
+        });
+    }
+
+    public function test_chat_uses_google_search_when_enabled(): void
+    {
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::response([
+                'candidates' => [
+                    [
+                        'content' => [
+                            'parts' => [
+                                ['text' => 'Grounded hello'],
+                            ],
+                            'role' => 'model',
+                        ],
+                    ],
+                ],
+            ]),
+        ]);
+
+        $client = new GeminiClient(
+            apiKey: 'test-key',
+            model: 'gemini-1.5-flash',
+            baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+            webSearch: true,
+        );
+
+        $reply = $client->chat([new MessageDTO('user', 'Current weather?')]);
+
+        $this->assertSame('Grounded hello', $reply);
+
+        Http::assertSent(function ($request) {
+            $data = $request->data();
+
+            return $request->url() === 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent'
+                && isset($data['tools'][0]['google_search'])
+                && $data['tools'][0]['google_search'] instanceof \stdClass;
+        });
+    }
+
+    public function test_chat_sets_response_mime_type_when_format_provided(): void
+    {
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::response([
+                'candidates' => [
+                    [
+                        'content' => [
+                            'parts' => [
+                                ['text' => '{"response": "ok"}'],
+                            ],
+                            'role' => 'model',
+                        ],
+                    ],
+                ],
+            ]),
+        ]);
+
+        $client = new GeminiClient(
+            apiKey: 'test-key',
+            model: 'gemini-1.5-flash',
+            baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+            webSearch: false,
+        );
+
+        $reply = $client->chat(
+            [new MessageDTO('user', 'Generate JSON')],
+            null,
+            ['type' => 'json_object']
+        );
+
+        $this->assertSame('{"response": "ok"}', $reply);
+
+        Http::assertSent(function ($request) {
+            $data = $request->data();
+
+            return $request->url() === 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent'
+                && $data['generationConfig']['responseMimeType'] === 'application/json';
+        });
+    }
+}

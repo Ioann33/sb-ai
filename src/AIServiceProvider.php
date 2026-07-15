@@ -4,6 +4,7 @@ namespace SecondBrain\AI;
 
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
+use SecondBrain\AI\Clients\GeminiClient;
 use SecondBrain\AI\Clients\OpenAIClient;
 use SecondBrain\AI\Console\AITestCommand;
 use SecondBrain\AI\Contracts\AIClientInterface;
@@ -24,6 +25,12 @@ class AIServiceProvider extends ServiceProvider
                     apiKey: (string) ($config['api_key'] ?? ''),
                     model: (string) ($config['model'] ?? 'gpt-4o-mini'),
                     baseUrl: (string) ($config['base_url'] ?? 'https://api.openai.com/v1'),
+                    webSearch: (bool) ($config['web_search'] ?? false),
+                ),
+                'gemini' => new GeminiClient(
+                    apiKey: (string) ($config['api_key'] ?? ''),
+                    model: (string) ($config['model'] ?? 'gemini-3.5-flash'),
+                    baseUrl: (string) ($config['base_url'] ?? 'https://generativelanguage.googleapis.com/v1beta'),
                     webSearch: (bool) ($config['web_search'] ?? false),
                 ),
                 default => throw new InvalidArgumentException("Unsupported AI client: {$client}"),
