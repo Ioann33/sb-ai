@@ -27,6 +27,12 @@ class AIServiceProvider extends ServiceProvider
                     baseUrl: (string) ($config['base_url'] ?? 'https://api.openai.com/v1'),
                     webSearch: (bool) ($config['web_search'] ?? false),
                 ),
+                'openrouter' => new OpenAIClient(
+                    apiKey: (string) ($config['api_key'] ?? ''),
+                    model: (string) ($config['model'] ?? 'deepseek/deepseek-r1:free'),
+                    baseUrl: (string) ($config['base_url'] ?? 'https://openrouter.ai/api/v1'),
+                    webSearch: (bool) ($config['web_search'] ?? false),
+                ),
                 'gemini' => new GeminiClient(
                     apiKey: (string) ($config['api_key'] ?? ''),
                     model: (string) ($config['model'] ?? 'gemini-3.5-flash'),

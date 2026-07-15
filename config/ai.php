@@ -11,6 +11,13 @@ return [
             'web_search' => (bool) env('OPENAI_WEB_SEARCH', false),
         ],
 
+        'openrouter' => [
+            'api_key' => env('OPENROUTER_API_KEY'),
+            'model' => env('OPENROUTER_MODEL', 'deepseek/deepseek-r1:free'),
+            'base_url' => env('OPENROUTER_BASE_URL', 'https://openrouter.ai/api/v1'),
+            'web_search' => (bool) env('OPENROUTER_WEB_SEARCH', false),
+        ],
+
         'gemini' => [
             'api_key' => env('GEMINI_API_KEY'),
             'model' => env('GEMINI_MODEL', 'gemini-1.5-flash'),
