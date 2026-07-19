@@ -5,8 +5,9 @@ namespace SecondBrain\AI\Clients;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use SecondBrain\AI\Contracts\AIClientInterface;
+use SecondBrain\AI\Contracts\TranslationAIClientInterface;
 
-class GeminiClient implements AIClientInterface
+class GeminiClient implements AIClientInterface, TranslationAIClientInterface
 {
     public function __construct(
         private readonly string $apiKey,
