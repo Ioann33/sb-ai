@@ -5,9 +5,8 @@ namespace SecondBrain\AI\Clients;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use SecondBrain\AI\Contracts\AIClientInterface;
-use SecondBrain\AI\Contracts\TranslationAIClientInterface;
 
-class OpenAIClient implements AIClientInterface, TranslationAIClientInterface
+class OpenAIClient implements AIClientInterface
 {
     public function __construct(
         private readonly string $apiKey,
