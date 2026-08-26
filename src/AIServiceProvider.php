@@ -7,6 +7,7 @@ use SecondBrain\AI\Console\AITestCommand;
 use SecondBrain\AI\Contracts\AIClientInterface;
 use SecondBrain\AI\Services\AiClientFactory;
 use SecondBrain\AI\Services\AIService;
+use SecondBrain\AI\Settings\AiSettingsProvider;
 
 class AIServiceProvider extends ServiceProvider
 {
@@ -19,6 +20,7 @@ class AIServiceProvider extends ServiceProvider
         });
 
         $this->app->singleton(AIService::class);
+        $this->app->singleton(AiSettingsProvider::class);
     }
 
     public function boot(): void
