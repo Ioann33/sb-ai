@@ -14,4 +14,9 @@ class AiProviderKeyBuilder extends Builder
     {
         return $this->where('provider', $provider);
     }
+
+    public function ordered(): self
+    {
+        return $this->orderBy('priority')->orderBy('id');
+    }
 }

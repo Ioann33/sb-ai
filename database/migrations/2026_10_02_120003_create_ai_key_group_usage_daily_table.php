@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('ai_key_group_usage_daily', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('api_key_id')->constrained('ai_provider_keys')->restrictOnDelete();
+            $table->foreignId('api_key_id')->constrained('ai_provider_keys')->cascadeOnDelete();
             $table->foreignId('group_id')->constrained('ai_model_groups')->restrictOnDelete();
             $table->date('usage_date');
             $table->unsignedBigInteger('input_tokens')->default(0);
