@@ -2,6 +2,7 @@
 
 namespace SecondBrain\AI\Settings;
 
+use SecondBrain\AI\Models\AiModel;
 use SecondBrain\Core\Contracts\SettingsDefinitionProviderInterface;
 use SecondBrain\Core\Enums\SettingType;
 use SecondBrain\Core\Support\SettingDefinition;
@@ -44,7 +45,7 @@ final class AiSettingsProvider implements SettingsDefinitionProviderInterface
 
     private function clientSettings(string $clientKey, array $client): array
     {
-        $modelOptions = AiModelOptions::forClient($clientKey);
+        $modelOptions = $this->modelOptions($clientKey);
         $groupLabel = (string) $client['label'];
         $baseSort = match ($clientKey) {
             'openai' => 10,
@@ -89,7 +90,7 @@ final class AiSettingsProvider implements SettingsDefinitionProviderInterface
                 type: SettingType::Select,
                 label: 'Model',
                 default: $client['model_default'],
-                description: 'Model id sent with each '.$groupLabel.' request. Pick a catalog value or keep a custom id if the provider accepts it.',
+                description: 'Model id sent with each '.$groupLabel.' request. Choose one from the catalog. Add a missing id with the form on this page.',
                 options: $modelOptions,
                 fieldGroup: $groupLabel,
                 clientKey: $clientKey,
@@ -109,5 +110,10 @@ final class AiSettingsProvider implements SettingsDefinitionProviderInterface
                 sortOrder: $baseSort + 3
             ),
         ];
+    }
+
+    private function modelOptions(string $clientKey): array
+    {
+        return AiModel::query()->forProvider($clientKey)->selectOptions();
     }
 }
