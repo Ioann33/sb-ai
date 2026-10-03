@@ -26,9 +26,10 @@ class OpenAIClientTest extends TestCase
             webSearch: false,
         );
 
-        $reply = $client->chat([new MessageDTO('user', 'Hi')], 'You are helpful.');
+        $result = $client->chat([new MessageDTO('user', 'Hi')], 'You are helpful.');
 
-        $this->assertSame('Hello from completions', $reply);
+        $this->assertSame('Hello from completions', $result->text);
+        $this->assertNull($result->inputTokens);
 
         Http::assertSent(function ($request) {
             return $request->url() === 'https://api.openai.com/v1/chat/completions'
@@ -51,9 +52,10 @@ class OpenAIClientTest extends TestCase
             webSearch: true,
         );
 
-        $reply = $client->chat([new MessageDTO('user', 'Latest AI news?')], 'You are helpful.');
+        $result = $client->chat([new MessageDTO('user', 'Latest AI news?')], 'You are helpful.');
 
-        $this->assertSame('Hello from web search', $reply);
+        $this->assertSame('Hello from web search', $result->text);
+        $this->assertNull($result->inputTokens);
 
         Http::assertSent(function ($request) {
             return $request->url() === 'https://api.openai.com/v1/responses'
@@ -82,13 +84,13 @@ class OpenAIClientTest extends TestCase
             webSearch: false,
         );
 
-        $reply = $client->chat(
+        $result = $client->chat(
             [new MessageDTO('user', 'Analyze')],
             'Return JSON.',
             ['type' => 'json_object'],
         );
 
-        $this->assertSame('{"confidence":80}', $reply);
+        $this->assertSame('{"confidence":80}', $result->text);
 
         Http::assertSent(function ($request) {
             return $request->url() === 'https://api.openai.com/v1/chat/completions'
@@ -118,8 +120,84 @@ class OpenAIClientTest extends TestCase
             webSearch: true,
         );
 
-        $reply = $client->chat([new MessageDTO('user', 'Hi')]);
+        $result = $client->chat([new MessageDTO('user', 'Hi')]);
 
-        $this->assertSame('Parsed from output array', $reply);
+        $this->assertSame('Parsed from output array', $result->text);
+    }
+
+    public function test_completions_response_exposes_prompt_tokens(): void
+    {
+        Http::fake([
+            'api.openai.com/*' => Http::response([
+                'choices' => [
+                    ['message' => ['content' => 'Hello']],
+                ],
+                'usage' => [
+                    'prompt_tokens' => 42,
+                    'completion_tokens' => 7,
+                    'total_tokens' => 49,
+                ],
+            ]),
+        ]);
+
+        $result = $this->client(webSearch: false)->chat([new MessageDTO('user', 'Hi')]);
+
+        $this->assertSame('Hello', $result->text);
+        $this->assertSame(42, $result->inputTokens);
+    }
+
+    public function test_responses_api_exposes_input_tokens(): void
+    {
+        Http::fake([
+            'api.openai.com/*' => Http::response([
+                'output_text' => 'Hello',
+                'usage' => [
+                    'input_tokens' => 18,
+                    'output_tokens' => 4,
+                ],
+            ]),
+        ]);
+
+        $result = $this->client(webSearch: true)->chat([new MessageDTO('user', 'Hi')]);
+
+        $this->assertSame('Hello', $result->text);
+        $this->assertSame(18, $result->inputTokens);
+    }
+
+    public function test_input_tokens_stay_empty_when_reading_is_disabled(): void
+    {
+        Http::fake([
+            'api.openai.com/*' => Http::response([
+                'choices' => [
+                    ['message' => ['content' => 'Hello']],
+                ],
+                'usage' => [
+                    'prompt_tokens' => 42,
+                ],
+            ]),
+        ]);
+
+        $client = new OpenAIClient(
+            apiKey: 'test-key',
+            model: 'gpt-4o-mini',
+            baseUrl: 'https://api.openai.com/v1',
+            webSearch: false,
+            readInputTokens: false,
+        );
+
+        $result = $client->chat([new MessageDTO('user', 'Hi')]);
+
+        $this->assertSame('Hello', $result->text);
+        $this->assertNull($result->inputTokens);
+    }
+
+    private function client(bool $webSearch): OpenAIClient
+    {
+        return new OpenAIClient(
+            apiKey: 'test-key',
+            model: 'gpt-4o-mini',
+            baseUrl: 'https://api.openai.com/v1',
+            webSearch: $webSearch,
+        );
     }
 }

@@ -35,9 +35,10 @@ class GeminiClientTest extends TestCase
             webSearch: false,
         );
 
-        $reply = $client->chat([new MessageDTO('user', 'Hi')], 'You are a helpful assistant.');
+        $result = $client->chat([new MessageDTO('user', 'Hi')], 'You are a helpful assistant.');
 
-        $this->assertSame('Hello from Gemini', $reply);
+        $this->assertSame('Hello from Gemini', $result->text);
+        $this->assertNull($result->inputTokens);
 
         Http::assertSent(function ($request) {
             $data = $request->data();
@@ -81,9 +82,9 @@ class GeminiClientTest extends TestCase
             webSearch: true,
         );
 
-        $reply = $client->chat([new MessageDTO('user', 'Current weather?')]);
+        $result = $client->chat([new MessageDTO('user', 'Current weather?')]);
 
-        $this->assertSame('Grounded hello', $reply);
+        $this->assertSame('Grounded hello', $result->text);
 
         Http::assertSent(function ($request) {
             $data = $request->data();
@@ -118,13 +119,13 @@ class GeminiClientTest extends TestCase
             webSearch: false,
         );
 
-        $reply = $client->chat(
+        $result = $client->chat(
             [new MessageDTO('user', 'Generate JSON')],
             null,
             ['type' => 'json_object']
         );
 
-        $this->assertSame('{"response": "ok"}', $reply);
+        $this->assertSame('{"response": "ok"}', $result->text);
 
         Http::assertSent(function ($request) {
             $data = $request->data();
@@ -132,5 +133,36 @@ class GeminiClientTest extends TestCase
             return $request->url() === 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent'
                 && $data['generationConfig']['responseMimeType'] === 'application/json';
         });
+    }
+
+    public function test_usage_metadata_is_not_read(): void
+    {
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::response([
+                'candidates' => [
+                    [
+                        'content' => [
+                            'parts' => [
+                                ['text' => 'Hello from Gemini'],
+                            ],
+                        ],
+                    ],
+                ],
+                'usageMetadata' => [
+                    'promptTokenCount' => 99,
+                ],
+            ]),
+        ]);
+
+        $client = new GeminiClient(
+            apiKey: 'test-key',
+            model: 'gemini-1.5-flash',
+            baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+        );
+
+        $result = $client->chat([new MessageDTO('user', 'Hi')]);
+
+        $this->assertSame('Hello from Gemini', $result->text);
+        $this->assertNull($result->inputTokens);
     }
 }

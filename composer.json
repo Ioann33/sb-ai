@@ -13,6 +13,7 @@
         "php": "^8.2",
         "second-brain/core": "@dev",
         "illuminate/support": "^12.0",
+        "illuminate/database": "^12.0",
         "illuminate/http": "^12.0",
         "illuminate/console": "^12.0"
     },

@@ -2,6 +2,7 @@
 
 namespace SecondBrain\AI\Settings;
 
+use SecondBrain\AI\Models\AiModel;
 use SecondBrain\Core\Contracts\SettingsDefinitionProviderInterface;
 use SecondBrain\Core\Enums\SettingType;
 use SecondBrain\Core\Support\SettingDefinition;
@@ -13,7 +14,7 @@ final class AiSettingsProvider implements SettingsDefinitionProviderInterface
         return [
             'ai' => [
                 'title' => 'AI',
-                'description' => 'Active AI provider and its credentials. Only the selected client runs in the app.',
+                'description' => 'Active AI provider, its model, and whether daily token limits are on.',
                 'group' => 'integrations',
             ],
         ];
@@ -30,7 +31,7 @@ final class AiSettingsProvider implements SettingsDefinitionProviderInterface
                 type: SettingType::Select,
                 label: 'Active AI client',
                 default: 'openai',
-                description: 'Provider the app actually calls for analysis and other AI work. Credentials for inactive clients stay stored but are unused until selected.',
+                description: 'Provider the app actually calls for analysis and other AI work. Requests use that provider’s current key. Other providers stay unused until selected.',
                 options: AiClientCatalog::defaultClientOptions()
             ),
         ];
@@ -44,7 +45,7 @@ final class AiSettingsProvider implements SettingsDefinitionProviderInterface
 
     private function clientSettings(string $clientKey, array $client): array
     {
-        $modelOptions = AiModelOptions::forClient($clientKey);
+        $modelOptions = $this->modelOptions($clientKey);
         $groupLabel = (string) $client['label'];
         $baseSort = match ($clientKey) {
             'openai' => 10,
@@ -57,19 +58,6 @@ final class AiSettingsProvider implements SettingsDefinitionProviderInterface
             SettingDefinition::make(
                 section: 'ai',
                 group: 'ai',
-                key: "{$clientKey}_api_key",
-                configPath: "ai.clients.{$clientKey}.api_key",
-                type: SettingType::Secret,
-                label: 'API key',
-                default: $client['api_key'],
-                description: 'Provider API key for '.$groupLabel.'. Stored encrypted. Leave blank to keep the current key. Required before connection tests and live analysis.',
-                fieldGroup: $groupLabel,
-                clientKey: $clientKey,
-                sortOrder: $baseSort
-            ),
-            SettingDefinition::make(
-                section: 'ai',
-                group: 'ai',
                 key: "{$clientKey}_base_url",
                 configPath: "ai.clients.{$clientKey}.base_url",
                 type: SettingType::String,
@@ -79,7 +67,7 @@ final class AiSettingsProvider implements SettingsDefinitionProviderInterface
                 description: 'API root for '.$groupLabel.' requests (including the version path when the provider requires it). Change only if you use a proxy or a region-specific endpoint.',
                 fieldGroup: $groupLabel,
                 clientKey: $clientKey,
-                sortOrder: $baseSort + 1
+                sortOrder: $baseSort
             ),
             SettingDefinition::make(
                 section: 'ai',
@@ -89,8 +77,21 @@ final class AiSettingsProvider implements SettingsDefinitionProviderInterface
                 type: SettingType::Select,
                 label: 'Model',
                 default: $client['model_default'],
-                description: 'Model id sent with each '.$groupLabel.' request. Pick a catalog value or keep a custom id if the provider accepts it.',
+                description: 'Model id sent with each '.$groupLabel.' request. Choose one from the catalog. Add a missing id with the form on this page.',
                 options: $modelOptions,
+                fieldGroup: $groupLabel,
+                clientKey: $clientKey,
+                sortOrder: $baseSort + 1
+            ),
+            SettingDefinition::make(
+                section: 'ai',
+                group: 'ai',
+                key: "{$clientKey}_billing",
+                configPath: "ai.clients.{$clientKey}.billing",
+                type: SettingType::Bool,
+                label: 'Daily limits by group',
+                default: false,
+                description: 'When on, '.$groupLabel.' is set to count input tokens against each model group’s daily limit. Counting is not applied yet. When off, requests use the current key and limits stay off.',
                 fieldGroup: $groupLabel,
                 clientKey: $clientKey,
                 sortOrder: $baseSort + 2
@@ -109,5 +110,10 @@ final class AiSettingsProvider implements SettingsDefinitionProviderInterface
                 sortOrder: $baseSort + 3
             ),
         ];
+    }
+
+    private function modelOptions(string $clientKey): array
+    {
+        return AiModel::query()->forProvider($clientKey)->selectOptions();
     }
 }
