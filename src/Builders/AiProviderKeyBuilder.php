@@ -19,4 +19,9 @@ class AiProviderKeyBuilder extends Builder
     {
         return $this->orderBy('priority')->orderBy('id');
     }
+
+    public function whereCurrent(): self
+    {
+        return $this->where('is_current', true);
+    }
 }
