@@ -14,4 +14,11 @@ class AiKeyGroupUsageDailyBuilder extends Builder
     {
         return $this->where('api_key_id', $apiKeyId);
     }
+
+    public function forKeyGroupOnDate(int $apiKeyId, int $groupId, string $usageDate): self
+    {
+        return $this->forProviderKey($apiKeyId)
+            ->where('group_id', $groupId)
+            ->where('usage_date', $usageDate);
+    }
 }
