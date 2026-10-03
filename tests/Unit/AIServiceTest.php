@@ -3,6 +3,7 @@
 namespace SecondBrain\AI\Tests\Unit;
 
 use SecondBrain\AI\Contracts\AIClientInterface;
+use SecondBrain\AI\DTOs\AiChatResult;
 use SecondBrain\AI\Services\AIService;
 use SecondBrain\Core\DTOs\MessageDTO;
 use Tests\TestCase;
@@ -13,9 +14,9 @@ class AIServiceTest extends TestCase
     {
         $client = new class implements AIClientInterface
         {
-            public function chat(array $messages, ?string $systemPrompt = null, ?array $responseFormat = null): string
+            public function chat(array $messages, ?string $systemPrompt = null, ?array $responseFormat = null): AiChatResult
             {
-                return 'mocked reply';
+                return new AiChatResult(text: 'mocked reply', inputTokens: 12);
             }
         };
 

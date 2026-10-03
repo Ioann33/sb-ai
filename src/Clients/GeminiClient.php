@@ -5,6 +5,7 @@ namespace SecondBrain\AI\Clients;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use SecondBrain\AI\Contracts\AIClientInterface;
+use SecondBrain\AI\DTOs\AiChatResult;
 
 class GeminiClient implements AIClientInterface
 {
@@ -15,7 +16,7 @@ class GeminiClient implements AIClientInterface
         private readonly bool $webSearch = false,
     ) {}
 
-    public function chat(array $messages, ?string $systemPrompt = null, ?array $responseFormat = null): string
+    public function chat(array $messages, ?string $systemPrompt = null, ?array $responseFormat = null): AiChatResult
     {
         $payload = [
             'contents' => $this->formatMessages($messages),
@@ -43,7 +44,10 @@ class GeminiClient implements AIClientInterface
 
         $data = $this->post("models/{$this->model}:generateContent", $payload, 60);
 
-        return (string) data_get($data, 'candidates.0.content.parts.0.text', '');
+        return new AiChatResult(
+            text: (string) data_get($data, 'candidates.0.content.parts.0.text', ''),
+            inputTokens: null,
+        );
     }
 
     private function formatMessages(array $messages): array

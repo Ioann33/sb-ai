@@ -5,6 +5,7 @@ namespace SecondBrain\AI\Clients;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use SecondBrain\AI\Contracts\AIClientInterface;
+use SecondBrain\AI\DTOs\AiChatResult;
 
 class OpenAIClient implements AIClientInterface
 {
@@ -13,9 +14,10 @@ class OpenAIClient implements AIClientInterface
         private readonly string $model,
         private readonly string $baseUrl,
         private readonly bool $webSearch = false,
+        private readonly bool $readInputTokens = true,
     ) {}
 
-    public function chat(array $messages, ?string $systemPrompt = null, ?array $responseFormat = null): string
+    public function chat(array $messages, ?string $systemPrompt = null, ?array $responseFormat = null): AiChatResult
     {
         if ($this->webSearch) {
             return $this->chatWithWebSearch($messages, $systemPrompt);
@@ -32,10 +34,13 @@ class OpenAIClient implements AIClientInterface
 
         $data = $this->post('chat/completions', $payload, 60);
 
-        return (string) data_get($data, 'choices.0.message.content', '');
+        return new AiChatResult(
+            text: (string) data_get($data, 'choices.0.message.content', ''),
+            inputTokens: $this->inputTokens($data, 'usage.prompt_tokens'),
+        );
     }
 
-    private function chatWithWebSearch(array $messages, ?string $systemPrompt): string
+    private function chatWithWebSearch(array $messages, ?string $systemPrompt): AiChatResult
     {
         $payload = [
             'model' => $this->model,
@@ -49,7 +54,12 @@ class OpenAIClient implements AIClientInterface
             $payload['instructions'] = $systemPrompt;
         }
 
-        return $this->extractResponseText($this->post('responses', $payload, 120));
+        $data = $this->post('responses', $payload, 120);
+
+        return new AiChatResult(
+            text: $this->extractResponseText($data),
+            inputTokens: $this->inputTokens($data, 'usage.input_tokens'),
+        );
     }
 
     private function formatMessages(array $messages, ?string $systemPrompt): array
@@ -110,5 +120,24 @@ class OpenAIClient implements AIClientInterface
         }
 
         return '';
+    }
+
+    private function inputTokens(array $data, string $path): ?int
+    {
+        if (! $this->readInputTokens) {
+            return null;
+        }
+
+        $value = data_get($data, $path);
+
+        if (is_int($value) && $value >= 0) {
+            return $value;
+        }
+
+        if (is_string($value) && ctype_digit($value)) {
+            return (int) $value;
+        }
+
+        return null;
     }
 }

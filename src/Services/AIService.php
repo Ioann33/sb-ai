@@ -12,6 +12,6 @@ class AIService
 
     public function chat(array $messages, ?string $systemPrompt = null, ?array $responseFormat = null): string
     {
-        return $this->client->chat($messages, $systemPrompt, $responseFormat);
+        return $this->client->chat($messages, $systemPrompt, $responseFormat)->text;
     }
 }

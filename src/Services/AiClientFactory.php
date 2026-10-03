@@ -26,6 +26,7 @@ final class AiClientFactory
                 model: (string) ($config['model'] ?? 'deepseek/deepseek-r1'),
                 baseUrl: (string) ($config['base_url'] ?? 'https://openrouter.ai/api/v1'),
                 webSearch: (bool) ($config['web_search'] ?? false),
+                readInputTokens: false,
             ),
             'gemini' => new GeminiClient(
                 apiKey: (string) ($config['api_key'] ?? ''),
