@@ -6,6 +6,8 @@ use Illuminate\Support\Facades\DB;
 use SecondBrain\AI\Builders\AiKeyGroupUsageDailyBuilder;
 use SecondBrain\AI\DTOs\AiChatResult;
 use SecondBrain\AI\DTOs\AiDailyUsageTarget;
+use SecondBrain\AI\Enums\AiProviderKeyAlertReason;
+use SecondBrain\AI\Events\AiProviderKeyAlert;
 use SecondBrain\AI\Models\AiKeyGroupUsageDaily;
 use SecondBrain\AI\Models\AiModel;
 use SecondBrain\AI\Models\AiModelGroup;
@@ -39,6 +41,10 @@ final class AiCurrentKeyUsage
                 continue;
             }
 
+            if ($isLast && $this->limitReached($target, $held)) {
+                $this->alert($key, AiProviderKeyAlertReason::LIMIT, $group);
+            }
+
             try {
                 $result = $onKey($key);
             } catch (Throwable $exception) {
@@ -47,6 +53,8 @@ final class AiCurrentKeyUsage
                 }
 
                 if ($isLast) {
+                    $this->alert($key, AiProviderKeyAlertReason::ERROR, $group, $exception->getMessage());
+
                     throw $exception;
                 }
 
@@ -107,6 +115,28 @@ final class AiCurrentKeyUsage
         }
 
         return true;
+    }
+
+    private function limitReached(?AiDailyUsageTarget $target, int $held): bool
+    {
+        if ($target === null) {
+            return false;
+        }
+
+        if ($target->isReserve && $target->reserveInputTokens > 0) {
+            return $held === 0;
+        }
+
+        return $this->usageAtLimit($target);
+    }
+
+    private function alert(
+        AiProviderKey $key,
+        AiProviderKeyAlertReason $reason,
+        ?AiModelGroup $group,
+        ?string $detail = null,
+    ): void {
+        AiProviderKeyAlert::dispatch($key->id, $reason, $group?->code, $detail);
     }
 
     private function usageAtLimit(AiDailyUsageTarget $target): bool
