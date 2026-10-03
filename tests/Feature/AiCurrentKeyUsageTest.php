@@ -5,15 +5,12 @@ namespace SecondBrain\AI\Tests\Feature;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use RuntimeException;
-use SecondBrain\AI\Contracts\AIClientInterface;
 use SecondBrain\AI\DTOs\AiChatResult;
 use SecondBrain\AI\Models\AiKeyGroupUsageDaily;
 use SecondBrain\AI\Models\AiModel;
 use SecondBrain\AI\Models\AiModelGroup;
 use SecondBrain\AI\Models\AiProviderKey;
 use SecondBrain\AI\Services\AiCurrentKeyUsage;
-use SecondBrain\AI\Services\AIService;
-use SecondBrain\Core\DTOs\MessageDTO;
 use Tests\TestCase;
 use Throwable;
 
@@ -33,7 +30,7 @@ class AiCurrentKeyUsageTest extends TestCase
         $this->catalog(isReserve: true);
         config(['ai.clients.openai.billing' => false]);
 
-        $reply = $this->service(inputTokens: 40)->chat([new MessageDTO('user', 'Hi')]);
+        $reply = $this->service(inputTokens: 40);
 
         $this->assertSame('ok', $reply);
         $this->assertSame(0, AiKeyGroupUsageDaily::query()->count());
@@ -43,7 +40,7 @@ class AiCurrentKeyUsageTest extends TestCase
     {
         $this->catalog(isReserve: true, grouped: false);
 
-        $reply = $this->service(inputTokens: 40)->chat([new MessageDTO('user', 'Hi')]);
+        $reply = $this->service(inputTokens: 40);
 
         $this->assertSame('ok', $reply);
         $this->assertSame(0, AiKeyGroupUsageDaily::query()->count());
@@ -55,7 +52,7 @@ class AiCurrentKeyUsageTest extends TestCase
         ['key' => $key, 'group' => $group] = $this->catalog(isReserve: false);
         $probe = $this->probe();
 
-        $reply = $this->service(inputTokens: 80, probe: $probe)->chat([new MessageDTO('user', 'Hi')]);
+        $reply = $this->service(inputTokens: 80, probe: $probe);
 
         $this->assertSame('ok', $reply);
         $this->assertNull($probe->reserved);
@@ -71,7 +68,7 @@ class AiCurrentKeyUsageTest extends TestCase
         ['key' => $key, 'group' => $group] = $this->catalog(isReserve: true, reserve: 200);
         $probe = $this->probe();
 
-        $this->service(inputTokens: 80, probe: $probe, keyId: $key->id)->chat([new MessageDTO('user', 'Hi')]);
+        $this->service(inputTokens: 80, probe: $probe, keyId: $key->id);
 
         $this->assertSame(200, $probe->reserved);
         $usage = $this->usage($key, $group);
@@ -91,7 +88,7 @@ class AiCurrentKeyUsageTest extends TestCase
                 probe: $probe,
                 keyId: $key->id,
                 error: new RuntimeException('provider down'),
-            )->chat([new MessageDTO('user', 'Hi')]);
+            );
             $this->fail('The provider error should reach the caller.');
         } catch (RuntimeException $exception) {
             $this->assertSame('provider down', $exception->getMessage());
@@ -117,7 +114,7 @@ class AiCurrentKeyUsageTest extends TestCase
         ]);
         $probe = $this->probe();
 
-        $reply = $this->service(inputTokens: 50, probe: $probe, keyId: $key->id)->chat([new MessageDTO('user', 'Hi')]);
+        $reply = $this->service(inputTokens: 50, probe: $probe, keyId: $key->id);
 
         $this->assertSame('ok', $reply);
         $this->assertSame(0, $probe->reserved);
@@ -131,7 +128,7 @@ class AiCurrentKeyUsageTest extends TestCase
     {
         ['key' => $key, 'group' => $group] = $this->catalog(isReserve: true, reserve: 200);
 
-        $this->service(inputTokens: null, keyId: $key->id)->chat([new MessageDTO('user', 'Hi')]);
+        $this->service(inputTokens: null, keyId: $key->id);
 
         $usage = $this->usage($key, $group);
         $this->assertSame(0, $usage->input_tokens);
@@ -151,8 +148,8 @@ class AiCurrentKeyUsageTest extends TestCase
             'is_current' => false,
         ]);
 
-        $this->service(inputTokens: 15)->chat([new MessageDTO('user', 'Hi')]);
-        $this->service(inputTokens: 10)->chat([new MessageDTO('user', 'Hi')]);
+        $this->service(inputTokens: 15);
+        $this->service(inputTokens: 10);
 
         $usage = $this->usage($current, $group);
         $this->assertSame(25, $usage->input_tokens);
@@ -167,42 +164,31 @@ class AiCurrentKeyUsageTest extends TestCase
         ?object $probe = null,
         ?int $keyId = null,
         ?Throwable $error = null,
-    ): AIService {
-        return new AIService(
-            $this->client($inputTokens, $probe ?? $this->probe(), $keyId, $error),
-            new AiCurrentKeyUsage(),
-        );
+    ): string {
+        $probe ??= $this->probe();
+
+        return (new AiCurrentKeyUsage())->record(
+            fn (): AiChatResult => $this->reply($inputTokens, $probe, $keyId, $error),
+            fn (AiProviderKey $key): AiChatResult => $this->reply($inputTokens, $probe, $key->id, $error),
+        )->text;
     }
 
-    private function client(?int $inputTokens, object $probe, ?int $keyId, ?Throwable $error): AIClientInterface
+    private function reply(?int $inputTokens, object $probe, ?int $keyId, ?Throwable $error): AiChatResult
     {
-        return new class($inputTokens, $probe, $keyId, $error) implements AIClientInterface
-        {
-            public function __construct(
-                private ?int $inputTokens,
-                private object $probe,
-                private ?int $keyId,
-                private ?Throwable $error,
-            ) {}
+        $reserved = AiKeyGroupUsageDaily::query();
 
-            public function chat(array $messages, ?string $systemPrompt = null, ?array $responseFormat = null): AiChatResult
-            {
-                $reserved = AiKeyGroupUsageDaily::query();
+        if ($keyId !== null) {
+            $reserved->forProviderKey($keyId);
+        }
 
-                if ($this->keyId !== null) {
-                    $reserved->forProviderKey($this->keyId);
-                }
+        $raw = $reserved->value('reserved_tokens');
+        $probe->reserved = $raw === null ? null : (int) $raw;
 
-                $raw = $reserved->value('reserved_tokens');
-                $this->probe->reserved = $raw === null ? null : (int) $raw;
+        if ($error !== null) {
+            throw $error;
+        }
 
-                if ($this->error !== null) {
-                    throw $this->error;
-                }
-
-                return new AiChatResult('ok', $this->inputTokens);
-            }
-        };
+        return new AiChatResult('ok', $inputTokens);
     }
 
     private function probe(): object

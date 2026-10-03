@@ -3,6 +3,7 @@
 namespace SecondBrain\AI\Builders;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use SecondBrain\AI\Models\AiProviderKey;
 
 /**
@@ -23,5 +24,21 @@ class AiProviderKeyBuilder extends Builder
     public function whereCurrent(): self
     {
         return $this->where('is_current', true);
+    }
+
+    public function enabled(): self
+    {
+        return $this->where('is_enabled', true);
+    }
+
+    /** @return Collection<int, AiProviderKey> */
+    public function orderedForCall(string $provider): Collection
+    {
+        return $this->forProvider($provider)
+            ->enabled()
+            ->orderByDesc('is_current')
+            ->ordered()
+            ->get()
+            ->values();
     }
 }

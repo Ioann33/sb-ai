@@ -8,42 +8,63 @@ use SecondBrain\AI\DTOs\AiChatResult;
 use SecondBrain\AI\DTOs\AiDailyUsageTarget;
 use SecondBrain\AI\Models\AiKeyGroupUsageDaily;
 use SecondBrain\AI\Models\AiModel;
+use SecondBrain\AI\Models\AiModelGroup;
 use SecondBrain\AI\Models\AiProviderKey;
 use Throwable;
 
 final class AiCurrentKeyUsage
 {
-    public function record(callable $call): AiChatResult
-    {
-        $target = $this->target();
-
-        if ($target === null) {
-            return $call();
-        }
-
-        $held = $this->hold($target);
-
-        try {
-            $result = $call();
-        } catch (Throwable $exception) {
-            $this->release($target, $held);
-
-            throw $exception;
-        }
-
-        $this->commit($target, $held, $result->inputTokens);
-
-        return $result;
-    }
-
-    private function target(): ?AiDailyUsageTarget
+    public function record(callable $fallback, callable $onKey): AiChatResult
     {
         $provider = (string) config('ai.active_client', '');
 
         if ($provider === '' || ! filter_var(config("ai.clients.{$provider}.billing"), FILTER_VALIDATE_BOOLEAN)) {
-            return null;
+            return $fallback();
         }
 
+        $keys = AiProviderKey::query()->orderedForCall($provider);
+
+        if ($keys->isEmpty()) {
+            return $fallback();
+        }
+
+        $group = $this->groupFor($provider);
+
+        foreach ($keys as $index => $key) {
+            $isLast = $index === $keys->count() - 1;
+            $target = $group === null ? null : $this->targetFor($group, $key);
+            $held = 0;
+
+            if ($target !== null && ! $this->admit($target, $isLast, $held)) {
+                continue;
+            }
+
+            try {
+                $result = $onKey($key);
+            } catch (Throwable $exception) {
+                if ($target !== null) {
+                    $this->release($target, $held);
+                }
+
+                if ($isLast) {
+                    throw $exception;
+                }
+
+                continue;
+            }
+
+            if ($target !== null) {
+                $this->commit($target, $held, $result->inputTokens);
+            }
+
+            return $result;
+        }
+
+        return $fallback();
+    }
+
+    private function groupFor(string $provider): ?AiModelGroup
+    {
         $modelName = (string) config('ai.client.model', '');
 
         if ($modelName === '') {
@@ -56,13 +77,11 @@ final class AiCurrentKeyUsage
             return null;
         }
 
-        $group = $model->group;
-        $key = AiProviderKey::query()->forProvider($provider)->whereCurrent()->first();
+        return $model->group;
+    }
 
-        if ($group === null || $key === null) {
-            return null;
-        }
-
+    private function targetFor(AiModelGroup $group, AiProviderKey $key): AiDailyUsageTarget
+    {
         return new AiDailyUsageTarget(
             apiKeyId: $key->id,
             groupId: $group->id,
@@ -71,6 +90,34 @@ final class AiCurrentKeyUsage
             isReserve: $group->is_reserve,
             reserveInputTokens: $group->reserve_input_tokens,
         );
+    }
+
+    private function admit(AiDailyUsageTarget $target, bool $isLast, int &$held): bool
+    {
+        if ($target->isReserve && $target->reserveInputTokens > 0) {
+            $held = $this->hold($target);
+
+            return $held > 0 || $isLast;
+        }
+
+        $held = 0;
+
+        if (! $isLast && $this->usageAtLimit($target)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    private function usageAtLimit(AiDailyUsageTarget $target): bool
+    {
+        $usage = $this->usage($target)->first();
+
+        if ($usage === null) {
+            return false;
+        }
+
+        return $usage->input_tokens + $usage->reserved_tokens >= $target->dailyInputTokenLimit;
     }
 
     private function hold(AiDailyUsageTarget $target): int
