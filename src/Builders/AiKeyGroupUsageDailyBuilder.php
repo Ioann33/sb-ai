@@ -3,6 +3,7 @@
 namespace SecondBrain\AI\Builders;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use SecondBrain\AI\Models\AiKeyGroupUsageDaily;
 
 /**
@@ -20,5 +21,19 @@ class AiKeyGroupUsageDailyBuilder extends Builder
         return $this->forProviderKey($apiKeyId)
             ->where('group_id', $groupId)
             ->where('usage_date', $usageDate);
+    }
+
+    public function onDate(string $usageDate): self
+    {
+        return $this->where('usage_date', $usageDate);
+    }
+
+    /** @return Collection<int, int> */
+    public function inputTokensByGroupOnDate(string $usageDate): Collection
+    {
+        return $this->onDate($usageDate)
+            ->get()
+            ->groupBy(fn (AiKeyGroupUsageDaily $row): int => $row->group_id)
+            ->map(fn (Collection $items): int => (int) $items->sum('input_tokens'));
     }
 }
