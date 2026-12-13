@@ -8,7 +8,7 @@ use SecondBrain\AI\Services\AiClientFactory;
 use SecondBrain\AI\Services\AiCurrentKeyUsage;
 use SecondBrain\AI\Services\AIService;
 use SecondBrain\Core\DTOs\MessageDTO;
-use Tests\TestCase;
+use SecondBrain\AI\Tests\TestCase;
 
 class AIServiceTest extends TestCase
 {

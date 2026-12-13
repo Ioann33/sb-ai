@@ -5,7 +5,7 @@ namespace SecondBrain\AI\Tests\Feature;
 use Illuminate\Support\Facades\Http;
 use SecondBrain\AI\Contracts\AIClientInterface;
 use SecondBrain\AI\Services\AIService;
-use Tests\TestCase;
+use SecondBrain\AI\Tests\TestCase;
 
 class AITestCommandTest extends TestCase
 {

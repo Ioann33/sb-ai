@@ -4,7 +4,7 @@ namespace SecondBrain\AI\Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use SecondBrain\AI\Models\AiProviderKey;
-use Tests\TestCase;
+use SecondBrain\AI\Tests\TestCase;
 
 class AiProviderKeyBuilderTest extends TestCase
 {

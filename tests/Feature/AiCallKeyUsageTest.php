@@ -7,7 +7,7 @@ use SecondBrain\AI\Models\AiKeyGroupUsageDaily;
 use SecondBrain\AI\Models\AiModelGroup;
 use SecondBrain\AI\Models\AiProviderKey;
 use SecondBrain\AI\Services\AiCallKeyUsage;
-use Tests\TestCase;
+use SecondBrain\AI\Tests\TestCase;
 
 class AiCallKeyUsageTest extends TestCase
 {
@@ -89,13 +89,15 @@ class AiCallKeyUsageTest extends TestCase
 
     private function usage(AiProviderKey $key, AiModelGroup $group, int $tokens): void
     {
-        AiKeyGroupUsageDaily::query()->create([
+        AiKeyGroupUsageDaily::query()->insert([
             'api_key_id' => $key->id,
             'group_id' => $group->id,
             'usage_date' => now()->utc()->toDateString(),
             'input_tokens' => $tokens,
             'reserved_tokens' => 0,
             'request_count' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
     }
 }

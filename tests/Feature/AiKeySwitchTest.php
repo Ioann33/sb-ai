@@ -16,7 +16,7 @@ use SecondBrain\AI\Models\AiProviderKey;
 use SecondBrain\AI\Services\AiCurrentKeyUsage;
 use SecondBrain\AI\Services\AIService;
 use SecondBrain\Core\DTOs\MessageDTO;
-use Tests\TestCase;
+use SecondBrain\AI\Tests\TestCase;
 
 class AiKeySwitchTest extends TestCase
 {
@@ -27,13 +27,15 @@ class AiKeySwitchTest extends TestCase
         $group = $this->group(isReserve: true, limit: 1000, reserve: 200);
         $current = $this->key('primary', 'sk-current', priority: 5, current: true);
         $spare = $this->key('spare', 'sk-spare', priority: 1, current: false);
-        AiKeyGroupUsageDaily::query()->create([
+        AiKeyGroupUsageDaily::query()->insert([
             'api_key_id' => $current->id,
             'group_id' => $group->id,
             'usage_date' => now()->utc()->toDateString(),
             'input_tokens' => 900,
             'reserved_tokens' => 0,
             'request_count' => 2,
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
         $called = [];
 
@@ -62,13 +64,15 @@ class AiKeySwitchTest extends TestCase
         $spare = $this->key('spare', 'sk-spare', priority: 1, current: false);
 
         foreach ([$current, $spare] as $key) {
-            AiKeyGroupUsageDaily::query()->create([
+            AiKeyGroupUsageDaily::query()->insert([
                 'api_key_id' => $key->id,
                 'group_id' => $group->id,
                 'usage_date' => now()->utc()->toDateString(),
                 'input_tokens' => 900,
                 'reserved_tokens' => 0,
                 'request_count' => 1,
+                'created_at' => now(),
+                'updated_at' => now(),
             ]);
         }
 
@@ -93,13 +97,15 @@ class AiKeySwitchTest extends TestCase
         $group = $this->group(isReserve: false, limit: 100, reserve: 0);
         $current = $this->key('primary', 'sk-current', priority: 0, current: true);
         $spare = $this->key('spare', 'sk-spare', priority: 2, current: false);
-        AiKeyGroupUsageDaily::query()->create([
+        AiKeyGroupUsageDaily::query()->insert([
             'api_key_id' => $current->id,
             'group_id' => $group->id,
             'usage_date' => now()->utc()->toDateString(),
             'input_tokens' => 100,
             'reserved_tokens' => 0,
             'request_count' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
         $called = [];
 
@@ -201,13 +207,15 @@ class AiKeySwitchTest extends TestCase
         Event::fake([AiProviderKeyAlert::class]);
         $group = $this->group(isReserve: true, limit: 1000, reserve: 200);
         $key = $this->key('primary', 'sk-current', priority: 0, current: true);
-        AiKeyGroupUsageDaily::query()->create([
+        AiKeyGroupUsageDaily::query()->insert([
             'api_key_id' => $key->id,
             'group_id' => $group->id,
             'usage_date' => now()->utc()->toDateString(),
             'input_tokens' => 900,
             'reserved_tokens' => 0,
             'request_count' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
 
         $reply = $this->usage()->record(
@@ -232,13 +240,15 @@ class AiKeySwitchTest extends TestCase
         $group = $this->group(isReserve: false, limit: 100, reserve: 0);
         $current = $this->key('primary', 'sk-current', priority: 0, current: true);
         $this->key('spare', 'sk-spare', priority: 1, current: false);
-        AiKeyGroupUsageDaily::query()->create([
+        AiKeyGroupUsageDaily::query()->insert([
             'api_key_id' => $current->id,
             'group_id' => $group->id,
             'usage_date' => now()->utc()->toDateString(),
             'input_tokens' => 100,
             'reserved_tokens' => 0,
             'request_count' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
 
         $this->usage()->record(

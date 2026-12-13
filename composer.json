@@ -17,6 +17,21 @@
         "illuminate/http": "^12.0",
         "illuminate/console": "^12.0"
     },
+    "require-dev": {
+        "orchestra/testbench": "^10.0",
+        "phpunit/phpunit": "^11.5"
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../sb-core",
+            "options": {
+                "versions": {
+                    "second-brain/core": "0.1.0"
+                }
+            }
+        }
+    ],
     "autoload": {
         "psr-4": {
             "SecondBrain\\AI\\": "src/"
@@ -26,6 +41,9 @@
         "psr-4": {
             "SecondBrain\\AI\\Tests\\": "tests/"
         }
+    },
+    "scripts": {
+        "test": "phpunit"
     },
     "extra": {
         "laravel": {

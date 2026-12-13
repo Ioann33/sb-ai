@@ -11,7 +11,7 @@ use SecondBrain\AI\Models\AiModel;
 use SecondBrain\AI\Models\AiModelGroup;
 use SecondBrain\AI\Models\AiProviderKey;
 use SecondBrain\AI\Services\AiCurrentKeyUsage;
-use Tests\TestCase;
+use SecondBrain\AI\Tests\TestCase;
 use Throwable;
 
 class AiCurrentKeyUsageTest extends TestCase
@@ -104,13 +104,15 @@ class AiCurrentKeyUsageTest extends TestCase
     public function test_call_still_runs_when_reserve_does_not_fit(): void
     {
         ['key' => $key, 'group' => $group] = $this->catalog(isReserve: true, limit: 1000, reserve: 200);
-        AiKeyGroupUsageDaily::query()->create([
+        AiKeyGroupUsageDaily::query()->insert([
             'api_key_id' => $key->id,
             'group_id' => $group->id,
             'usage_date' => now()->utc()->toDateString(),
             'input_tokens' => 900,
             'reserved_tokens' => 0,
             'request_count' => 4,
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
         $probe = $this->probe();
 

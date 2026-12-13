@@ -5,7 +5,7 @@ namespace SecondBrain\AI\Tests\Unit;
 use Illuminate\Support\Facades\Http;
 use SecondBrain\AI\Clients\GeminiClient;
 use SecondBrain\Core\DTOs\MessageDTO;
-use Tests\TestCase;
+use SecondBrain\AI\Tests\TestCase;
 
 class GeminiClientTest extends TestCase
 {
