@@ -16,7 +16,6 @@ class OpenAIClient implements AIClientInterface
         private readonly string $model,
         private readonly string $baseUrl,
         private readonly bool $webSearch = false,
-        private readonly bool $readInputTokens = true,
     ) {}
 
     public function chat(array $messages, ?string $systemPrompt = null, ?array $responseFormat = null): AiChatResult
@@ -38,7 +37,7 @@ class OpenAIClient implements AIClientInterface
 
         return new AiChatResult(
             text: (string) data_get($data, 'choices.0.message.content', ''),
-            inputTokens: $this->inputTokens($data, 'usage.prompt_tokens'),
+            inputTokens: TokenCount::from(data_get($data, 'usage.prompt_tokens')),
             outputTokens: TokenCount::from(data_get($data, 'usage.completion_tokens')),
         );
     }
@@ -61,7 +60,7 @@ class OpenAIClient implements AIClientInterface
 
         return new AiChatResult(
             text: $this->extractResponseText($data),
-            inputTokens: $this->inputTokens($data, 'usage.input_tokens'),
+            inputTokens: TokenCount::from(data_get($data, 'usage.input_tokens')),
             outputTokens: TokenCount::from(data_get($data, 'usage.output_tokens')),
         );
     }
@@ -143,14 +142,5 @@ class OpenAIClient implements AIClientInterface
         }
 
         return '';
-    }
-
-    private function inputTokens(array $data, string $path): ?int
-    {
-        if (! $this->readInputTokens) {
-            return null;
-        }
-
-        return TokenCount::from(data_get($data, $path));
     }
 }

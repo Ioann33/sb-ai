@@ -9,7 +9,6 @@ final class AiClientCatalog
         return [
             'openai' => 'OpenAI',
             'gemini' => 'Gemini',
-            'openrouter' => 'OpenRouter',
         ];
     }
 
@@ -29,13 +28,6 @@ final class AiClientCatalog
                 'model_default' => 'gemini-3.5-flash',
                 'base_url_default' => 'https://generativelanguage.googleapis.com/v1beta',
                 'web_search_default' => false,
-            ],
-            'openrouter' => [
-                'label' => 'OpenRouter',
-                'api_key' => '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',
-                'model_default' => 'deepseek/deepseek-r1',
-                'base_url_default' => 'https://openrouter.ai/api/v1',
-                'web_search_default' => true,
             ],
         ];
     }

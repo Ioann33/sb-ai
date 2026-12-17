@@ -167,32 +167,6 @@ class OpenAIClientTest extends TestCase
         $this->assertSame(4, $result->outputTokens);
     }
 
-    public function test_input_tokens_stay_empty_when_reading_is_disabled(): void
-    {
-        Http::fake([
-            'api.openai.com/*' => Http::response([
-                'choices' => [
-                    ['message' => ['content' => 'Hello']],
-                ],
-                'usage' => [
-                    'prompt_tokens' => 42,
-                ],
-            ]),
-        ]);
-
-        $client = new OpenAIClient(
-            apiKey: 'test-key',
-            model: 'gpt-4o-mini',
-            baseUrl: 'https://api.openai.com/v1',
-            webSearch: false,
-            readInputTokens: false,
-        );
-
-        $result = $client->chat([new MessageDTO('user', 'Hi')]);
-
-        $this->assertSame('Hello', $result->text);
-        $this->assertNull($result->inputTokens);
-    }
 
     public function test_completions_send_text_and_images_as_content_parts(): void
     {

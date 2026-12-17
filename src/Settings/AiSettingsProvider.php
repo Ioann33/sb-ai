@@ -50,7 +50,6 @@ final class AiSettingsProvider implements SettingsDefinitionProviderInterface
         $baseSort = match ($clientKey) {
             'openai' => 10,
             'gemini' => 20,
-            'openrouter' => 30,
             default => 0,
         };
 
