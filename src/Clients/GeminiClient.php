@@ -7,6 +7,7 @@ use RuntimeException;
 use SecondBrain\AI\Contracts\AIClientInterface;
 use SecondBrain\AI\DTOs\AiChatResult;
 use SecondBrain\AI\Support\TokenCount;
+use SecondBrain\Core\DTOs\MessageDTO;
 
 class GeminiClient implements AIClientInterface
 {
@@ -76,13 +77,26 @@ class GeminiClient implements AIClientInterface
 
             $formatted[] = [
                 'role' => $role,
-                'parts' => [
-                    ['text' => $message->content],
-                ],
+                'parts' => $this->parts($message),
             ];
         }
 
         return $formatted;
+    }
+
+    private function parts(MessageDTO $message): array
+    {
+        if ($message->images === []) {
+            return [['text' => $message->content]];
+        }
+
+        $parts = $message->content !== '' ? [['text' => $message->content]] : [];
+
+        foreach ($message->images as $image) {
+            $parts[] = ['inline_data' => ['mime_type' => $image->mimeType, 'data' => $image->base64]];
+        }
+
+        return $parts;
     }
 
     private function post(string $path, array $payload, int $timeout): array

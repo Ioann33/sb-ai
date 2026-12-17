@@ -7,6 +7,7 @@ use RuntimeException;
 use SecondBrain\AI\Contracts\AIClientInterface;
 use SecondBrain\AI\DTOs\AiChatResult;
 use SecondBrain\AI\Support\TokenCount;
+use SecondBrain\Core\DTOs\MessageDTO;
 
 class OpenAIClient implements AIClientInterface
 {
@@ -46,7 +47,7 @@ class OpenAIClient implements AIClientInterface
     {
         $payload = [
             'model' => $this->model,
-            'input' => $this->formatMessageItems($messages),
+            'input' => $this->formatMessageItems($messages, responsesApi: true),
             'tools' => [
                 ['type' => 'web_search'],
             ],
@@ -76,18 +77,37 @@ class OpenAIClient implements AIClientInterface
         return $formatted;
     }
 
-    private function formatMessageItems(array $messages): array
+    private function formatMessageItems(array $messages, bool $responsesApi = false): array
     {
         $formatted = [];
 
         foreach ($messages as $message) {
             $formatted[] = [
                 'role' => $message->role,
-                'content' => $message->content,
+                'content' => $message->images === []
+                    ? $message->content
+                    : $this->contentParts($message, $responsesApi),
             ];
         }
 
         return $formatted;
+    }
+
+    private function contentParts(MessageDTO $message, bool $responsesApi): array
+    {
+        $parts = [];
+
+        if ($message->content !== '') {
+            $parts[] = ['type' => $responsesApi ? 'input_text' : 'text', 'text' => $message->content];
+        }
+
+        foreach ($message->images as $image) {
+            $parts[] = $responsesApi
+                ? ['type' => 'input_image', 'image_url' => $image->dataUrl()]
+                : ['type' => 'image_url', 'image_url' => ['url' => $image->dataUrl()]];
+        }
+
+        return $parts;
     }
 
     private function post(string $path, array $payload, int $timeout): array

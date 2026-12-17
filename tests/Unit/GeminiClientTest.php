@@ -5,6 +5,7 @@ namespace SecondBrain\AI\Tests\Unit;
 use Illuminate\Support\Facades\Http;
 use SecondBrain\AI\Clients\GeminiClient;
 use SecondBrain\AI\DTOs\AiChatResult;
+use SecondBrain\Core\DTOs\ImageDTO;
 use SecondBrain\Core\DTOs\MessageDTO;
 use SecondBrain\AI\Tests\TestCase;
 
@@ -162,6 +163,30 @@ class GeminiClientTest extends TestCase
 
         $this->assertNull($result->inputTokens);
         $this->assertNull($result->outputTokens);
+    }
+
+    public function test_images_are_sent_as_inline_data(): void
+    {
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response([
+            'candidates' => [['content' => ['parts' => [['text' => 'a cat']]]]],
+        ])]);
+
+        $client = new GeminiClient(
+            apiKey: 'test-key',
+            model: 'gemini-1.5-flash',
+            baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+        );
+
+        $client->chat([new MessageDTO(
+            role: 'user',
+            content: 'What is on the photo?',
+            images: [ImageDTO::fromBinary('png-bytes', 'image/png')],
+        )]);
+
+        Http::assertSent(fn ($request): bool => $request['contents'][0]['parts'] === [
+            ['text' => 'What is on the photo?'],
+            ['inline_data' => ['mime_type' => 'image/png', 'data' => base64_encode('png-bytes')]],
+        ]);
     }
 
     private function chatWithUsage(?array $usageMetadata): AiChatResult

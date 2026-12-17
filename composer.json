@@ -11,7 +11,7 @@
     ],
     "require": {
         "php": "^8.2",
-        "second-brain/core": "^0.1",
+        "second-brain/core": "^0.1.1",
         "illuminate/support": "^12.0",
         "illuminate/database": "^12.0",
         "illuminate/http": "^12.0",
@@ -27,7 +27,7 @@
             "url": "../sb-core",
             "options": {
                 "versions": {
-                    "second-brain/core": "0.1.0"
+                    "second-brain/core": "0.1.1"
                 }
             }
         }

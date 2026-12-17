@@ -4,6 +4,7 @@ namespace SecondBrain\AI\Tests\Unit;
 
 use Illuminate\Support\Facades\Http;
 use SecondBrain\AI\Clients\OpenAIClient;
+use SecondBrain\Core\DTOs\ImageDTO;
 use SecondBrain\Core\DTOs\MessageDTO;
 use SecondBrain\AI\Tests\TestCase;
 
@@ -191,6 +192,48 @@ class OpenAIClientTest extends TestCase
 
         $this->assertSame('Hello', $result->text);
         $this->assertNull($result->inputTokens);
+    }
+
+    public function test_completions_send_text_and_images_as_content_parts(): void
+    {
+        Http::fake(['api.openai.com/*' => Http::response(['choices' => [['message' => ['content' => 'a cat']]]])]);
+
+        $this->client(webSearch: false)->chat([$this->photoMessage()]);
+
+        Http::assertSent(fn ($request): bool => $request['messages'][0]['content'] === [
+            ['type' => 'text', 'text' => 'What is on the photo?'],
+            ['type' => 'image_url', 'image_url' => ['url' => 'data:image/jpeg;base64,'.base64_encode('jpeg-bytes')]],
+        ]);
+    }
+
+    public function test_responses_api_sends_images_as_input_image(): void
+    {
+        Http::fake(['api.openai.com/*' => Http::response(['output_text' => 'a cat'])]);
+
+        $this->client(webSearch: true)->chat([$this->photoMessage()]);
+
+        Http::assertSent(fn ($request): bool => $request['input'][0]['content'] === [
+            ['type' => 'input_text', 'text' => 'What is on the photo?'],
+            ['type' => 'input_image', 'image_url' => 'data:image/jpeg;base64,'.base64_encode('jpeg-bytes')],
+        ]);
+    }
+
+    public function test_text_only_message_keeps_plain_string_content(): void
+    {
+        Http::fake(['api.openai.com/*' => Http::response(['choices' => [['message' => ['content' => 'ok']]]])]);
+
+        $this->client(webSearch: false)->chat([new MessageDTO('user', 'Hi')]);
+
+        Http::assertSent(fn ($request): bool => $request['messages'][0]['content'] === 'Hi');
+    }
+
+    private function photoMessage(): MessageDTO
+    {
+        return new MessageDTO(
+            role: 'user',
+            content: 'What is on the photo?',
+            images: [ImageDTO::fromBinary('jpeg-bytes', 'image/jpeg')],
+        );
     }
 
     private function client(bool $webSearch): OpenAIClient
