@@ -144,6 +144,7 @@ class OpenAIClientTest extends TestCase
 
         $this->assertSame('Hello', $result->text);
         $this->assertSame(42, $result->inputTokens);
+        $this->assertSame(7, $result->outputTokens);
     }
 
     public function test_responses_api_exposes_input_tokens(): void
@@ -162,6 +163,7 @@ class OpenAIClientTest extends TestCase
 
         $this->assertSame('Hello', $result->text);
         $this->assertSame(18, $result->inputTokens);
+        $this->assertSame(4, $result->outputTokens);
     }
 
     public function test_input_tokens_stay_empty_when_reading_is_disabled(): void

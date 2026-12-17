@@ -4,6 +4,7 @@ namespace SecondBrain\AI\Tests\Unit;
 
 use Illuminate\Support\Facades\Http;
 use SecondBrain\AI\Clients\GeminiClient;
+use SecondBrain\AI\DTOs\AiChatResult;
 use SecondBrain\Core\DTOs\MessageDTO;
 use SecondBrain\AI\Tests\TestCase;
 
@@ -135,24 +136,47 @@ class GeminiClientTest extends TestCase
         });
     }
 
-    public function test_usage_metadata_is_not_read(): void
+    public function test_usage_metadata_gives_input_and_output_tokens(): void
     {
-        Http::fake([
-            'generativelanguage.googleapis.com/*' => Http::response([
-                'candidates' => [
-                    [
-                        'content' => [
-                            'parts' => [
-                                ['text' => 'Hello from Gemini'],
-                            ],
-                        ],
-                    ],
-                ],
-                'usageMetadata' => [
-                    'promptTokenCount' => 99,
-                ],
-            ]),
+        $result = $this->chatWithUsage(['promptTokenCount' => 99, 'candidatesTokenCount' => 12]);
+
+        $this->assertSame('Hello from Gemini', $result->text);
+        $this->assertSame(99, $result->inputTokens);
+        $this->assertSame(12, $result->outputTokens);
+    }
+
+    public function test_thinking_tokens_count_as_output(): void
+    {
+        $result = $this->chatWithUsage([
+            'promptTokenCount' => 99,
+            'candidatesTokenCount' => 12,
+            'thoughtsTokenCount' => 30,
         ]);
+
+        $this->assertSame(42, $result->outputTokens);
+    }
+
+    public function test_tokens_are_empty_without_usage_metadata(): void
+    {
+        $result = $this->chatWithUsage(null);
+
+        $this->assertNull($result->inputTokens);
+        $this->assertNull($result->outputTokens);
+    }
+
+    private function chatWithUsage(?array $usageMetadata): AiChatResult
+    {
+        $response = [
+            'candidates' => [
+                ['content' => ['parts' => [['text' => 'Hello from Gemini']]]],
+            ],
+        ];
+
+        if ($usageMetadata !== null) {
+            $response['usageMetadata'] = $usageMetadata;
+        }
+
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response($response)]);
 
         $client = new GeminiClient(
             apiKey: 'test-key',
@@ -160,9 +184,6 @@ class GeminiClientTest extends TestCase
             baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
         );
 
-        $result = $client->chat([new MessageDTO('user', 'Hi')]);
-
-        $this->assertSame('Hello from Gemini', $result->text);
-        $this->assertNull($result->inputTokens);
+        return $client->chat([new MessageDTO('user', 'Hi')]);
     }
 }

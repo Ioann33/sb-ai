@@ -112,6 +112,43 @@ class AiCallTargetTest extends TestCase
         $this->assertSame('gemini', $reply);
     }
 
+    public function test_chat_with_usage_reports_tokens_provider_and_model(): void
+    {
+        Http::fake([
+            'api.openai.com/*' => Http::response([
+                'choices' => [['message' => ['content' => 'ok']]],
+                'usage' => ['prompt_tokens' => 20, 'completion_tokens' => 6],
+            ]),
+        ]);
+
+        $result = app(AIService::class)->using('openai', 'gpt-4.1')->chatWithUsage([new MessageDTO('user', 'Hi')]);
+
+        $this->assertSame('ok', $result->text);
+        $this->assertSame(20, $result->inputTokens);
+        $this->assertSame(6, $result->outputTokens);
+        $this->assertSame('openai', $result->provider);
+        $this->assertSame('gpt-4.1', $result->model);
+    }
+
+    public function test_gemini_input_tokens_now_count_against_the_group_limit(): void
+    {
+        config(['ai.clients.gemini.model' => 'gemini-3.5-flash']);
+        $group = $this->group('gemini', 'gemini-3.5-flash', 'gemini_flash');
+        $key = $this->key('gemini', 'gemini-table');
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::response([
+                'candidates' => [['content' => ['parts' => [['text' => 'ok']]]]],
+                'usageMetadata' => ['promptTokenCount' => 33, 'candidatesTokenCount' => 4],
+            ]),
+        ]);
+
+        $result = app(AIService::class)->chatWithUsage([new MessageDTO('user', 'Hi')]);
+
+        $this->assertSame('gemini', $result->provider);
+        $this->assertSame(33, $this->usage($key, $group)?->input_tokens);
+        Http::assertSent(fn (Request $request): bool => $request->hasHeader('x-goog-api-key', 'gemini-table'));
+    }
+
     private function fakeOpenAi(string $text, int $inputTokens): void
     {
         Http::fake([

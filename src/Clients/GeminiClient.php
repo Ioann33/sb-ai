@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use SecondBrain\AI\Contracts\AIClientInterface;
 use SecondBrain\AI\DTOs\AiChatResult;
+use SecondBrain\AI\Support\TokenCount;
 
 class GeminiClient implements AIClientInterface
 {
@@ -46,8 +47,21 @@ class GeminiClient implements AIClientInterface
 
         return new AiChatResult(
             text: (string) data_get($data, 'candidates.0.content.parts.0.text', ''),
-            inputTokens: null,
+            inputTokens: TokenCount::from(data_get($data, 'usageMetadata.promptTokenCount')),
+            outputTokens: $this->outputTokens($data),
         );
+    }
+
+    private function outputTokens(array $data): ?int
+    {
+        $answer = TokenCount::from(data_get($data, 'usageMetadata.candidatesTokenCount'));
+        $thoughts = TokenCount::from(data_get($data, 'usageMetadata.thoughtsTokenCount'));
+
+        if ($answer === null && $thoughts === null) {
+            return null;
+        }
+
+        return ($answer ?? 0) + ($thoughts ?? 0);
     }
 
     private function formatMessages(array $messages): array

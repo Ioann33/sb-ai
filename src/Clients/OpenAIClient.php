@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use SecondBrain\AI\Contracts\AIClientInterface;
 use SecondBrain\AI\DTOs\AiChatResult;
+use SecondBrain\AI\Support\TokenCount;
 
 class OpenAIClient implements AIClientInterface
 {
@@ -37,6 +38,7 @@ class OpenAIClient implements AIClientInterface
         return new AiChatResult(
             text: (string) data_get($data, 'choices.0.message.content', ''),
             inputTokens: $this->inputTokens($data, 'usage.prompt_tokens'),
+            outputTokens: TokenCount::from(data_get($data, 'usage.completion_tokens')),
         );
     }
 
@@ -59,6 +61,7 @@ class OpenAIClient implements AIClientInterface
         return new AiChatResult(
             text: $this->extractResponseText($data),
             inputTokens: $this->inputTokens($data, 'usage.input_tokens'),
+            outputTokens: TokenCount::from(data_get($data, 'usage.output_tokens')),
         );
     }
 
@@ -128,16 +131,6 @@ class OpenAIClient implements AIClientInterface
             return null;
         }
 
-        $value = data_get($data, $path);
-
-        if (is_int($value) && $value >= 0) {
-            return $value;
-        }
-
-        if (is_string($value) && ctype_digit($value)) {
-            return (int) $value;
-        }
-
-        return null;
+        return TokenCount::from(data_get($data, $path));
     }
 }

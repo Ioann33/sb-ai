@@ -30,13 +30,18 @@ class AIService
 
     public function chat(array $messages, ?string $systemPrompt = null, ?array $responseFormat = null): string
     {
+        return $this->chatWithUsage($messages, $systemPrompt, $responseFormat)->text;
+    }
+
+    public function chatWithUsage(array $messages, ?string $systemPrompt = null, ?array $responseFormat = null): AiChatResult
+    {
         $target = $this->target ?? AiCallTarget::active();
 
         return $this->usage->record(
             fn (): AiChatResult => $this->fallbackClient()->chat($messages, $systemPrompt, $responseFormat),
             fn (AiProviderKey $key): AiChatResult => $this->clientFor($target, $key->api_key)->chat($messages, $systemPrompt, $responseFormat),
             $target,
-        )->text;
+        )->withTarget($target);
     }
 
     private function withTarget(AiCallTarget $target): static
