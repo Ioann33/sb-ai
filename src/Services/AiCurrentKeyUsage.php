@@ -4,6 +4,7 @@ namespace SecondBrain\AI\Services;
 
 use Illuminate\Support\Facades\DB;
 use SecondBrain\AI\Builders\AiKeyGroupUsageDailyBuilder;
+use SecondBrain\AI\DTOs\AiCallTarget;
 use SecondBrain\AI\DTOs\AiChatResult;
 use SecondBrain\AI\DTOs\AiDailyUsageTarget;
 use SecondBrain\AI\Enums\AiProviderKeyAlertReason;
@@ -16,9 +17,11 @@ use Throwable;
 
 final class AiCurrentKeyUsage
 {
-    public function record(callable $fallback, callable $onKey): AiChatResult
+    /** Without a target the call goes to the active provider and its model. */
+    public function record(callable $fallback, callable $onKey, ?AiCallTarget $target = null): AiChatResult
     {
-        $provider = (string) config('ai.active_client', '');
+        $target ??= AiCallTarget::active();
+        $provider = $target->provider;
 
         if ($provider === '' || ! filter_var(config("ai.clients.{$provider}.billing"), FILTER_VALIDATE_BOOLEAN)) {
             return $fallback();
@@ -30,7 +33,7 @@ final class AiCurrentKeyUsage
             return $fallback();
         }
 
-        $group = $this->groupFor($provider);
+        $group = $this->groupFor($target);
 
         foreach ($keys as $index => $key) {
             $isLast = $index === $keys->count() - 1;
@@ -71,15 +74,13 @@ final class AiCurrentKeyUsage
         return $fallback();
     }
 
-    private function groupFor(string $provider): ?AiModelGroup
+    private function groupFor(AiCallTarget $target): ?AiModelGroup
     {
-        $modelName = (string) config('ai.client.model', '');
-
-        if ($modelName === '') {
+        if ($target->model === '') {
             return null;
         }
 
-        $model = AiModel::query()->forProvider($provider)->where('model', $modelName)->first();
+        $model = AiModel::query()->forProvider($target->provider)->where('model', $target->model)->first();
 
         if ($model === null || $model->group_id === null) {
             return null;

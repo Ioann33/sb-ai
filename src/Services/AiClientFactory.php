@@ -6,13 +6,14 @@ use InvalidArgumentException;
 use SecondBrain\AI\Clients\GeminiClient;
 use SecondBrain\AI\Clients\OpenAIClient;
 use SecondBrain\AI\Contracts\AIClientInterface;
+use SecondBrain\AI\Support\AiClientConfig;
 
 final class AiClientFactory
 {
     public function make(?string $client = null, ?array $config = null): AIClientInterface
     {
-        $client = $client ?? (string) config('ai.active_client', 'openai');
-        $config = $config ?? (array) config('ai.client', []);
+        $client = $client ?? AiClientConfig::activeProvider();
+        $config = $config ?? AiClientConfig::for($client);
 
         return match ($client) {
             'openai' => new OpenAIClient(

@@ -45,7 +45,7 @@ class AITestCommandTest extends TestCase
             ->shouldNotReceive('chat');
 
         $this->artisan('ai:test')
-            ->expectsOutputToContain('Active AI client API key is not configured')
+            ->expectsOutputToContain('API key for openai is not configured.')
             ->assertFailed();
 
         Http::assertNothingSent();

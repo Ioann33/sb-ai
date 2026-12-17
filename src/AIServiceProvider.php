@@ -13,6 +13,8 @@ class AIServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->mergeConfigFrom(__DIR__.'/../config/ai.php', 'ai');
+
         $this->app->singleton(AiClientFactory::class);
 
         $this->app->singleton(AIClientInterface::class, function (): AIClientInterface {
