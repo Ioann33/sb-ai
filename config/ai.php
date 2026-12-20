@@ -48,11 +48,55 @@ return [
     | Profiles
     |--------------------------------------------------------------------------
     |
-    | Named provider + model pairs: $ai->profile('cheap')->chat(...).
-    | Without a model the provider's model above is used.
+    | A name for a task, so the code says what the call is for and the config
+    | says who answers it: $ai->profile('assistant')->chat(...).
     |
-    | 'cheap' => ['provider' => 'gemini', 'model' => 'gemini-3.5-flash'],
+    | provider  required: a key of 'clients' above (its API key, URL and keys
+    |           rotation come from there)
+    | model     optional: without it the provider's model above is used
+    | fallback  optional: a profile name or a list of them, tried in this
+    |           order when this one cannot answer (every key at its limit,
+    |           an error, or the provider paused); see 'failover' below
+    |
+    | 'profiles' => [
+    |     // the main task: Gemini first, then OpenAI, then a second OpenAI model
+    |     'assistant' => [
+    |         'provider' => 'gemini',
+    |         'model' => 'gemini-3.5-flash',
+    |         'fallback' => ['assistant_openai', 'assistant_openai_mini'],
+    |     ],
+    |     'assistant_openai' => ['provider' => 'openai', 'model' => 'gpt-4.1'],
+    |     'assistant_openai_mini' => ['provider' => 'openai', 'model' => 'gpt-4o-mini'],
+    |
+    |     // a background task on the cheapest model, one fallback
+    |     'summary' => [
+    |         'provider' => 'gemini',
+    |         'model' => 'gemini-3.5-flash-lite',
+    |         'fallback' => 'assistant_openai_mini',
+    |     ],
+    |
+    |     // no model, no fallback: the provider's own model, as before
+    |     'quick' => ['provider' => 'openai'],
+    | ],
+    |
+    | A fallback is an ordinary profile: it can be called by itself, and
+    | several profiles can share it.
     |
     */
     'profiles' => [],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Failover
+    |--------------------------------------------------------------------------
+    |
+    | For calls through a profile with a fallback: after this many errors in
+    | a row a provider is paused for these minutes, and its calls go straight
+    | to the fallback instead of waiting for it to fail again.
+    |
+    */
+    'failover' => [
+        'errors_to_pause' => (int) env('AI_FAILOVER_ERRORS_TO_PAUSE', 1),
+        'pause_minutes' => (int) env('AI_FAILOVER_PAUSE_MINUTES', 30),
+    ],
 ];

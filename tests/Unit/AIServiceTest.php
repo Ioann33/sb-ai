@@ -6,6 +6,7 @@ use SecondBrain\AI\Contracts\AIClientInterface;
 use SecondBrain\AI\DTOs\AiChatResult;
 use SecondBrain\AI\Services\AiClientFactory;
 use SecondBrain\AI\Services\AiCurrentKeyUsage;
+use SecondBrain\AI\Services\AiProviderPause;
 use SecondBrain\AI\Services\AIService;
 use SecondBrain\Core\DTOs\MessageDTO;
 use SecondBrain\AI\Tests\TestCase;
@@ -24,7 +25,7 @@ class AIServiceTest extends TestCase
 
         config(['ai.clients.openai.billing' => false]);
 
-        $service = new AIService($client, new AiClientFactory(), new AiCurrentKeyUsage());
+        $service = new AIService($client, new AiClientFactory(), new AiCurrentKeyUsage(), new AiProviderPause());
 
         $reply = $service->chat([new MessageDTO('user', 'Hello')]);
 

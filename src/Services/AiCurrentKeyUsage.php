@@ -9,6 +9,7 @@ use SecondBrain\AI\DTOs\AiChatResult;
 use SecondBrain\AI\DTOs\AiDailyUsageTarget;
 use SecondBrain\AI\Enums\AiProviderKeyAlertReason;
 use SecondBrain\AI\Events\AiProviderKeyAlert;
+use SecondBrain\AI\Exceptions\AiProviderLimitReached;
 use SecondBrain\AI\Models\AiKeyGroupUsageDaily;
 use SecondBrain\AI\Models\AiModel;
 use SecondBrain\AI\Models\AiModelGroup;
@@ -17,8 +18,7 @@ use Throwable;
 
 final class AiCurrentKeyUsage
 {
-    /** Without a target the call goes to the active provider and its model. */
-    public function record(callable $fallback, callable $onKey, ?AiCallTarget $target = null): AiChatResult
+    public function record(callable $fallback, callable $onKey, ?AiCallTarget $target = null, bool $forceLastKey = true): AiChatResult
     {
         $target ??= AiCallTarget::active();
         $provider = $target->provider;
@@ -37,14 +37,21 @@ final class AiCurrentKeyUsage
 
         foreach ($keys as $index => $key) {
             $isLast = $index === $keys->count() - 1;
+            $forced = $forceLastKey && $isLast;
             $target = $group === null ? null : $this->targetFor($group, $key);
             $held = 0;
 
-            if ($target !== null && ! $this->admit($target, $isLast, $held)) {
+            if ($target !== null && ! $this->admit($target, $forced, $held)) {
+                if ($isLast && ! $forceLastKey) {
+                    $this->alert($key, AiProviderKeyAlertReason::LIMIT, $group);
+
+                    throw new AiProviderLimitReached($provider);
+                }
+
                 continue;
             }
 
-            if ($isLast && $this->limitReached($target, $held)) {
+            if ($forced && $this->limitReached($target, $held)) {
                 $this->alert($key, AiProviderKeyAlertReason::LIMIT, $group);
             }
 

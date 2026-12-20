@@ -4,6 +4,7 @@ namespace SecondBrain\AI\Events;
 
 use Illuminate\Foundation\Events\Dispatchable;
 use SecondBrain\AI\Enums\AiProviderKeyAlertReason;
+use SecondBrain\AI\Support\AiErrorDetail;
 
 final readonly class AiProviderKeyAlert
 {
@@ -17,19 +18,6 @@ final readonly class AiProviderKeyAlert
         public ?string $groupCode = null,
         ?string $detail = null,
     ) {
-        $this->detail = $detail === null ? null : self::sanitizeDetail($detail);
-    }
-
-    private static function sanitizeDetail(string $detail): string
-    {
-        $detail = trim(preg_replace('/\s+/u', ' ', $detail) ?? '');
-
-        if ($detail === '') {
-            return 'No error detail available.';
-        }
-
-        return mb_strlen($detail) > 500
-            ? mb_substr($detail, 0, 497).'...'
-            : $detail;
+        $this->detail = $detail === null ? null : AiErrorDetail::clean($detail);
     }
 }

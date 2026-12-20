@@ -78,6 +78,40 @@ With `billing` off, or no enabled keys for the provider, the call uses
 `ai.clients.{provider}.api_key` without rotation or limits. Limits count input
 tokens; output tokens are reported in the result only.
 
+## Fallback to another provider
+
+A profile may name fallback profiles, tried in this order when it cannot answer:
+
+```php
+'profiles' => [
+    'chat' => ['provider' => 'gemini', 'model' => 'gemini-3.5-flash', 'fallback' => ['chat_openai']],
+    'chat_openai' => ['provider' => 'openai', 'model' => 'gpt-4o-mini'],
+],
+```
+
+```dotenv
+AI_FAILOVER_ERRORS_TO_PAUSE=1   # errors in a row that pause a provider
+AI_FAILOVER_PAUSE_MINUTES=30
+```
+
+For a call through such a profile:
+
+- every key of the provider at its limit: the call goes to the next profile
+  without calling the provider (no key is forced past its limit);
+- an error (all its keys failed): the same call goes on to the next profile;
+  after `errors_to_pause` errors in a row the provider is paused (cache) and
+  its calls go straight on, without waiting for it to fail again;
+  `AiProviderPaused` is dispatched once per pause;
+- every call starts from the first profile again, so a provider answers again
+  as soon as its limits reset or its pause ends;
+- each profile is tried once, even when fallbacks point back at each other;
+- when none can answer, `AiProvidersExhausted` is dispatched (on every such
+  call: a listener that notifies someone should throttle itself) and
+  `AiProvidersUnavailable` is thrown, with why each profile failed.
+
+`$result->provider` and `$result->model` name the one that answered. Without
+`fallback` a call behaves as before: the last key is tried even past its limit.
+
 ## Commands
 
 ```bash

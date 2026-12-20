@@ -10,6 +10,8 @@ readonly class AiCallTarget
     public function __construct(
         public string $provider,
         public string $model,
+        public ?string $profile = null,
+        public array $fallbacks = [],
     ) {}
 
     public static function active(): self
@@ -31,7 +33,13 @@ readonly class AiCallTarget
         }
 
         $model = isset($profile['model']) && $profile['model'] !== '' ? (string) $profile['model'] : null;
+        $provider = (string) $profile['provider'];
 
-        return self::for((string) $profile['provider'], $model);
+        return new self(
+            $provider,
+            $model ?? AiClientConfig::model($provider),
+            $name,
+            array_values(array_map('strval', (array) ($profile['fallback'] ?? []))),
+        );
     }
 }
