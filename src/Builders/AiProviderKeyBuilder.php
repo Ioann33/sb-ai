@@ -26,6 +26,11 @@ class AiProviderKeyBuilder extends Builder
         return $this->where('is_current', true);
     }
 
+    public function exceptLabels(array $labels): self
+    {
+        return $this->whereNotIn('label', $labels);
+    }
+
     public function enabled(): self
     {
         return $this->where('is_enabled', true);

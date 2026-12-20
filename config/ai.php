@@ -87,6 +87,33 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Catalog
+    |--------------------------------------------------------------------------
+    |
+    | Keys, model groups and models for providers with billing on, written to
+    | the database by `php artisan ai:catalog` (run it again after a change).
+    |
+    | keys    name => key, tried in this order, the first is the current one;
+    |         a new value under the same name replaces the key; a name taken
+    |         out is disabled (kept in the table for its usage history)
+    | groups  a daily input-token limit per key, shared by the group's models
+    | models  without a group, so without limits: keys change on errors only
+    |
+    | 'catalog' => [
+    |     'gemini' => [
+    |         'keys' => ['main' => 'AIza...', 'spare' => 'AIza...'],
+    |         'groups' => [
+    |             'flash' => ['limit' => 1_000_000, 'models' => ['gemini-3.5-flash']],
+    |         ],
+    |         'models' => ['gemini-2.5-flash'],
+    |     ],
+    | ],
+    |
+    */
+    'catalog' => [],
+
+    /*
+    |--------------------------------------------------------------------------
     | Failover
     |--------------------------------------------------------------------------
     |

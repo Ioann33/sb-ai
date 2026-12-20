@@ -9,6 +9,7 @@ usage in every result, and images in messages.
 ```bash
 composer require second-brain/ai
 php artisan migrate
+php artisan vendor:publish --tag=ai-config   # config/ai.php: profiles and catalog, with examples
 ```
 
 ```dotenv
@@ -20,8 +21,9 @@ GEMINI_MODEL=gemini-3.5-flash
 # OPENAI_BILLING=true         # take keys from ai_provider_keys with rotation and limits
 ```
 
-All keys are in `config/ai.php` (override them in the application's own
-`config/ai.php`). Values set at runtime with `Config::set` — for example from a
+The published `config/ai.php` holds only what an application fills in
+(profiles, catalog); the rest comes from the package's `config/ai.php`, and any
+of its keys can be overridden by adding it there. Values set at runtime with `Config::set` — for example from a
 settings table — override the defaults.
 
 ## Calling
@@ -78,6 +80,30 @@ With `billing` off, or no enabled keys for the provider, the call uses
 `ai.clients.{provider}.api_key` without rotation or limits. Limits count input
 tokens; output tokens are reported in the result only.
 
+The tables are filled from `ai.catalog` in the application's `config/ai.php`:
+
+```php
+'catalog' => [
+    'gemini' => [
+        'keys' => ['main' => 'AIza...', 'spare' => 'AIza...'],   // in this order, the first is current
+        'groups' => [
+            'flash' => ['limit' => 1_000_000, 'models' => ['gemini-3.5-flash']],
+        ],
+        'models' => ['gemini-2.5-flash'],        // no group: no limits, keys change on errors only
+    ],
+],
+```
+
+```bash
+php artisan ai:catalog
+```
+
+Run it again after a change: the order of keys, group limits and the group of
+each model follow the catalog. A key is known by its name (the `label`): a new
+value under the same name replaces it in the same row (today's usage counted
+for the old value stays on it). A name taken
+out of the catalog is disabled, not deleted; put it back to enable it again.
+
 ## Fallback to another provider
 
 A profile may name fallback profiles, tried in this order when it cannot answer:
@@ -119,6 +145,7 @@ php artisan ai:test "Hello"                      # active provider
 php artisan ai:test --provider=gemini --model=gemini-3.5-flash
 php artisan ai:test --profile=cheap
 php artisan ai:test --ping                       # wiring only, no API call
+php artisan ai:catalog                           # write ai.catalog to the database
 ```
 
 ## Tests
