@@ -31,13 +31,6 @@ class AITestCommand extends Command
             return self::SUCCESS;
         }
 
-        if (empty(AiClientConfig::for($target->provider)['api_key'] ?? '')) {
-            $this->error("API key for {$target->provider} is not configured.");
-            $this->line('Use --ping to verify wiring without an API call.');
-
-            return self::FAILURE;
-        }
-
         $message = (string) ($this->argument('message') ?? 'Say "OK" if you receive this message.');
 
         $this->info("Sending to {$target->provider} ({$target->model})...");

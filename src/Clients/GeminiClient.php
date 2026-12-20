@@ -101,6 +101,10 @@ class GeminiClient implements AIClientInterface
 
     private function post(string $path, array $payload, int $timeout): array
     {
+        if ($this->apiKey === '') {
+            throw new RuntimeException('No Gemini API key: add keys to ai.catalog and run ai:catalog, or set the provider\'s API key in .env.');
+        }
+
         $response = Http::withHeaders([
             'x-goog-api-key' => $this->apiKey,
         ])

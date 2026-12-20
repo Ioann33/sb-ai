@@ -14,11 +14,12 @@ class AITestCommandTest extends TestCase
         parent::setUp();
 
         config()->set('ai.active_client', 'openai');
-        config()->set('ai.client', [
+        config()->set('ai.clients.openai', [
             'api_key' => '',
             'model' => 'gpt-4o-mini',
             'base_url' => 'https://api.openai.com/v1',
             'web_search' => false,
+            'billing' => false,
         ]);
         $this->app->forgetInstance(AIClientInterface::class);
         $this->app->forgetInstance(AIService::class);
@@ -37,15 +38,10 @@ class AITestCommandTest extends TestCase
 
     public function test_command_fails_when_api_key_missing(): void
     {
-        config()->set('ai.client.api_key', '');
-
         Http::fake();
 
-        $this->mock(AIService::class)
-            ->shouldNotReceive('chat');
-
         $this->artisan('ai:test')
-            ->expectsOutputToContain('API key for openai is not configured.')
+            ->expectsOutputToContain('No OpenAI API key')
             ->assertFailed();
 
         Http::assertNothingSent();
@@ -53,7 +49,7 @@ class AITestCommandTest extends TestCase
 
     public function test_command_calls_openai_and_prints_reply(): void
     {
-        config()->set('ai.client.api_key', 'test-key');
+        config()->set('ai.clients.openai.api_key', 'test-key');
 
         Http::fake([
             'api.openai.com/*' => Http::response([

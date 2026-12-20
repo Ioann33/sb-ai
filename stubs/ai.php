@@ -37,8 +37,8 @@ return [
     |
     | Keys, model groups and models, written to the database by
     | `php artisan ai:catalog`: run it again after every change here.
-    | Used only for a provider with billing on (OPENAI_BILLING / GEMINI_BILLING);
-    | otherwise its key is OPENAI_API_KEY / GEMINI_API_KEY.
+    | A provider with billing off (OPENAI_BILLING / GEMINI_BILLING=false) skips
+    | the table and uses OPENAI_API_KEY / GEMINI_API_KEY instead.
     |
     | keys    name => key, tried in this order, the first is the current one;
     |         the name is how the key is known: a new value under the same name

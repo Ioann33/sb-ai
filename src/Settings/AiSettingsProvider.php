@@ -89,7 +89,7 @@ final class AiSettingsProvider implements SettingsDefinitionProviderInterface
                 configPath: "ai.clients.{$clientKey}.billing",
                 type: SettingType::Bool,
                 label: 'Daily limits by group',
-                default: false,
+                default: true,
                 description: 'When on, '.$groupLabel.' is set to count input tokens against each model group’s daily limit. Counting is not applied yet. When off, requests use the current key and limits stay off.',
                 fieldGroup: $groupLabel,
                 clientKey: $clientKey,

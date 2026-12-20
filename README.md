@@ -13,13 +13,16 @@ php artisan vendor:publish --tag=ai-config   # config/ai.php: profiles and catal
 ```
 
 ```dotenv
-AI_CLIENT=openai              # active provider: openai | gemini
-OPENAI_API_KEY=sk-...
-OPENAI_MODEL=gpt-4o-mini
-GEMINI_API_KEY=...
+AI_CLIENT=openai              # provider for calls without a profile: openai | gemini
+OPENAI_MODEL=gpt-4o-mini      # model for calls and profiles that name none
 GEMINI_MODEL=gemini-3.5-flash
-# OPENAI_BILLING=true         # take keys from ai_provider_keys with rotation and limits
+# OPENAI_BILLING=false        # keys from OPENAI_API_KEY instead of the table
+# OPENAI_API_KEY=sk-...
 ```
+
+Keys come from the `ai_provider_keys` table, filled from `ai.catalog` by
+`php artisan ai:catalog`. The package ships no keys: a call with none fails
+with "No OpenAI API key" (or Gemini).
 
 The published `config/ai.php` holds only what an application fills in
 (profiles, catalog); the rest comes from the package's `config/ai.php`, and any
@@ -62,7 +65,7 @@ Profiles keep model choice out of the code:
 
 ## Keys, rotation and daily limits
 
-With `billing` on for a provider, calls take keys from the `ai_provider_keys`
+With `billing` on for a provider (the default), calls take keys from the `ai_provider_keys`
 table (api_key stored encrypted) instead of the config key:
 
 - keys of the call's provider are tried in order: current key first, then by priority (lower first);
