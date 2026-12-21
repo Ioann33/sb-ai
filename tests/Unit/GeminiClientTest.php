@@ -165,6 +165,27 @@ class GeminiClientTest extends TestCase
         $this->assertNull($result->outputTokens);
     }
 
+    public function test_answer_split_into_parts_is_joined_without_thoughts(): void
+    {
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response([
+            'candidates' => [['content' => ['parts' => [
+                ['text' => 'Planning the answer', 'thought' => true],
+                ['text' => 'Glory to God after so '],
+                ['text' => 'many months.'],
+            ]]]],
+        ])]);
+
+        $client = new GeminiClient(
+            apiKey: 'test-key',
+            model: 'gemini-1.5-flash',
+            baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+        );
+
+        $result = $client->chat([new MessageDTO('user', 'I got the job!')]);
+
+        $this->assertSame('Glory to God after so many months.', $result->text);
+    }
+
     public function test_images_are_sent_as_inline_data(): void
     {
         Http::fake(['generativelanguage.googleapis.com/*' => Http::response([

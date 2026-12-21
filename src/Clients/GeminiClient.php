@@ -47,10 +47,18 @@ class GeminiClient implements AIClientInterface
         $data = $this->post("models/{$this->model}:generateContent", $payload, 60);
 
         return new AiChatResult(
-            text: (string) data_get($data, 'candidates.0.content.parts.0.text', ''),
+            text: $this->text($data),
             inputTokens: TokenCount::from(data_get($data, 'usageMetadata.promptTokenCount')),
             outputTokens: $this->outputTokens($data),
         );
+    }
+
+    private function text(array $data): string
+    {
+        return collect(data_get($data, 'candidates.0.content.parts', []))
+            ->reject(fn (array $part): bool => (bool) ($part['thought'] ?? false))
+            ->pluck('text')
+            ->implode('');
     }
 
     private function outputTokens(array $data): ?int
